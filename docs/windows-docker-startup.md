@@ -26,6 +26,8 @@ docker compose build --pull
 
 The error can appear on the Dockerfile's `FROM` line because Docker reads registry credentials while resolving the base image. Keep the credential store configured. [Docker credential helper documentation](https://docs.docker.com/reference/cli/docker/login/#credential-stores)
 
+The repository's **Start Audio Translator backend** task prepends the standard per-user and all-users Docker Desktop directories to its Windows PATH before running Compose. Use this task from **Tasks: Run Task** in the VS Code Command Palette. Tasks supplied by extensions use their own environment. For a custom Docker Desktop install location, add its `resources\bin` directory to your Windows user Path.
+
 ## Compose appears to hang on “Attaching to…”
 
 `docker compose up` stays attached to logs. From a second terminal in the repository root, check the actual state:
