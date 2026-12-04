@@ -1,0 +1,139 @@
+# Audio Translator — MVP design
+
+Companion to [the PRD](PRD.md). The end-user device runs Flutter and a thin gateway component on Android or Windows. The external source hosts FTP. The Nano runs the Python backend, RabbitMQ, PostgreSQL and local AI inference. The proposed API boundary below is for review.
+
+## Flutter patterns
+
+| Pattern | How and why |
+| --- | --- |
+| Model–View–ViewModel (MVVM) | Give the collection, upload and result screens their own view models. Keep presentation and platform layout in widgets so both platforms share the same behaviour and the view models can be tested independently. |
+| Repository and adapters | Provide session and recording repositories. Wrap the device gateway and native file picker behind adapters so the screens can use the same interfaces on both platforms. |
+| Unidirectional state and commands | Render loading, data, empty, offline and error states from the view model. Model upload and delete as asynchronous commands to expose progress and guard against repeated taps. |
+| Adaptive list–detail | On narrow screens drill down from recording list to detail. On wide screens show both side by side. Reuse the same transcript and highlight components in both layouts. |
+
+[Flutter architecture guide](https://docs.flutter.dev/app-architecture/guide) · [Flutter command pattern](https://docs.flutter.dev/app-architecture/design-patterns/command)
+
+## Service patterns
+
+| Service | Patterns and rationale |
+| --- | --- |
+| Device gateway | **Facade and adapter.** Expose a typed Dart interface to Flutter for sign-in, uploads, queries, deletion and status streaming. On reconnect, refresh from the API. This can live in the app process on both platforms. |
+| Nano API and status relay (proposed) | **Backend for frontend and read model.** Authorise requests, consume RabbitMQ status events, and serve a persisted collection view plus live updates over an authenticated connection. This lets clients catch up after sleep and keeps broker and database credentials on the Nano. Own the gateway schema. |
+| Ingestion | **Scheduled poller and source adapters.** Poll FTP independently of the app and feed ready files and manual uploads into the same validation path. Use a unique filename claim for active FTP imports and store WAV copies in a managed Nano volume. |
+| Transcription | **Queue worker and model adapter.** Read the stored WAV by reference, run local English speech-to-text and persist the transcript. An adapter makes model candidates interchangeable for on-device benchmarking. |
+| Text processing | **Pipeline and model adapter.** Rewrite with a local LLM, tag the resulting text, and validate highlight spans. Keep tagging as a distinct step so a lightweight part-of-speech tagger can be evaluated independently. |
+| Nano event producers and workers | **Transactional outbox and idempotent consumer.** Commit output and the outgoing event together. Publish with confirms and acknowledge deliveries after committing work. Make duplicate deliveries harmless by job ID and stage. Bound retries and record terminal failures. |
+
+RabbitMQ carries job IDs and references. Keep an explicit concurrency limit for inference and benchmark one active recording with sequential model stages first. [RabbitMQ reliability guide](https://www.rabbitmq.com/docs/reliability)
+
+## Database ERD
+
+One PostgreSQL database. Prefixes indicate service schemas. Relationships across schemas denote logical links through stable IDs and service contracts. Each service writes its own tables.
+
+```mermaid
+erDiagram
+    GATEWAY_ACCOUNT o|--o{ INGESTION_JOB : owns_manual_uploads
+    INGESTION_JOB ||--o| TRANSCRIPTION_TRANSCRIPT : produces
+    INGESTION_JOB ||--o| TEXT_PROCESSING_RESULT : produces
+    TEXT_PROCESSING_RESULT ||--o{ TEXT_PROCESSING_HIGHLIGHT : contains
+    INGESTION_JOB ||--o| GATEWAY_COLLECTION_ITEM : projects
+
+    GATEWAY_ACCOUNT {
+        uuid account_id PK
+        string identity_subject UK
+    }
+    INGESTION_JOB {
+        uuid job_id PK
+        uuid owner_id "Null for shared FTP imports"
+        string source_kind
+        string filename
+        string audio_storage_key
+        string status
+        timestamp created_at
+    }
+    TRANSCRIPTION_TRANSCRIPT {
+        uuid job_id PK
+        text original_text
+        string model_version
+    }
+    TEXT_PROCESSING_RESULT {
+        uuid job_id PK
+        text simplified_text
+        string model_version
+    }
+    TEXT_PROCESSING_HIGHLIGHT {
+        uuid highlight_id PK
+        uuid job_id FK
+        int start_offset
+        int end_offset
+        string part_of_speech
+    }
+    GATEWAY_COLLECTION_ITEM {
+        uuid job_id PK
+        uuid owner_id "Null for shared FTP imports"
+        string filename
+        string status
+        int revision
+    }
+```
+
+Ingestion owns canonical job status. The gateway collection item is a projection. Enforce a unique FTP filename among active imports, including in-progress jobs. Keep a structured log table per service with timestamp, severity, optional job ID and event details. Service outbox tables hold pending events. These repeated infrastructure tables are omitted from the ERD. Define one Unicode offset convention in the API and test conversion to Dart string indices.
+
+## UI wireframes
+
+**Android · Collection and result**
+
+```text
+┌──────────────────────────┐    ┌──────────────────────────┐
+│ Recordings       Account │    │ ‹ Recordings             │
+│ [ Choose WAV ]           │    │ traffic.wav              │
+│ [ My uploads ] [ Shared ]│    │ Shared FTP · Complete    │
+│                          │    │                          │
+│ traffic.wav     Complete ├───▶│ Simplified               │
+│ morning.wav  Transcribing│    │ The pretty car moved     │
+│                          │    │ slowly.                  │
+│                          │    │ Noun Adjective Adverb    │
+│                          │    │                          │
+│                          │    │ Original transcript ▾    │
+│                          │    │ [ Delete shared result ]  │
+└──────────────────────────┘    └──────────────────────────┘
+```
+
+**Windows · Collection and detail**
+
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│ Recordings                                      Choose WAV  Account│
+├─────────────────────────┬────────────────────────────────────────┤
+│ [ My uploads ] [Shared] │ traffic.wav · Shared FTP · Complete     │
+│                         │                                        │
+│ › traffic.wav   Complete│ Simplified                             │
+│   morning.wav    Queued │ The pretty car moved slowly.           │
+│                         │ Noun · Adjective · Adverb              │
+│                         │                                        │
+│                         │ Original transcript                    │
+│                         │ The beautiful car travelled slowly.   │
+│                         │                  [Delete shared result]│
+└─────────────────────────┴────────────────────────────────────────┘
+```
+
+Use distinct inline colours for **car** (noun), **pretty** (adjective) and **slowly** (adverb), with labels available on tap, keyboard focus or hover. Queue and failure states take the place of the result content until it becomes available. The shared-delete confirmation explains that the result disappears for everyone and that the WAV will be processed again if it is still on FTP.
+
+## Job lifecycle and contracts
+
+```mermaid
+flowchart LR
+    Ready["WAV ready on FTP or uploaded"] --> Queued
+    Queued --> Transcribing --> Simplifying --> Complete
+    Transcribing --> Failed
+    Simplifying --> Failed
+    Complete --> Deleted
+    Failed --> Deleted
+    Deleted -->|FTP WAV still present after cleanup| QueuedAgain["New job ID"]
+    QueuedAgain --> Queued
+```
+
+- **API and event contracts.** Draft OpenAPI for upload, list, detail, delete and status streaming. Define versioned RabbitMQ events with event ID, job ID, stage and an ordering revision for the status projection. Reconnect by reloading persisted state.
+- **Deletion and recovery.** Proposed flow marks the old job as deleting, removes its outputs, logs and any managed Nano copy, then releases the FTP filename claim after cleanup. Fence worker writes and projection updates by job ID so stale events cannot recreate the old result. The external WAV stays in place.
+- **Acceptance checklist.** Benchmark FTP readiness to persisted result within five minutes for a two-minute WAV, with the app open to verify the display and the full stack running on the 4 GB Nano. Record peak memory and stage timing. Test partial uploads, duplicate delivery, client reconnect, cross-account visibility, deletion and fresh import of the same filename.
+- **Decision records to add.** Confirm the Nano API boundary and sign-in mechanism, agree how the external recorder signals a complete WAV, and record the benchmark results that drive model selection. A temporary filename followed by a final rename is the proposed FTP readiness signal if the producer supports it.
