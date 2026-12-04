@@ -14,3 +14,5 @@ Open the repository root with the Flutter extension installed. In **Run and Debu
 - **Audio Translator: Full Stack (Windows)** starts the local Compose services before launching the Windows client. Have Docker running with Compose support, populate the repository root's `.env` from `.env.example`, and provision the [model runtime](../../infra/models/README.md) for the local Linux containers to process WAV files. With the default bind and TLS settings, enter `http://127.0.0.1:8000` and a token from `APP_TOKENS`.
 
 The backend stays running after the debug session ends. Run `docker compose down` from the repository root to stop it.
+
+For a fresh local `.env`, copy `.env.example` and fill each blank password and `INGESTION_KEY` with its own random URL-safe value. In `APP_TOKENS`, map an account ID such as `local-tester` to a separate random token of at least 24 characters. Paste that token value into the app's **Access token** field.
