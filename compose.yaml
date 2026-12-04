@@ -1,0 +1,102 @@
+x-backend: &backend
+  build: ./services
+  restart: unless-stopped
+  environment: &broker-environment
+    RABBITMQ_URL: amqp://translator:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+  depends_on:
+    postgresql:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  postgresql:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: translator
+      POSTGRES_DB: translator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      INGESTION_DB_PASSWORD: ${INGESTION_DB_PASSWORD:?Set INGESTION_DB_PASSWORD}
+      TRANSCRIPTION_DB_PASSWORD: ${TRANSCRIPTION_DB_PASSWORD:?Set TRANSCRIPTION_DB_PASSWORD}
+      TEXT_PROCESSING_DB_PASSWORD: ${TEXT_PROCESSING_DB_PASSWORD:?Set TEXT_PROCESSING_DB_PASSWORD}
+      GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?Set GATEWAY_DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./infra/postgresql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./infra/postgresql/02-roles.sh:/docker-entrypoint-initdb.d/02-roles.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U translator -d translator]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  rabbitmq:
+    image: rabbitmq:4
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: translator
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    volumes:
+      - broker:/var/lib/rabbitmq
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  ingestion:
+    <<: *backend
+    command: [uvicorn, ingestion:app, --host, 0.0.0.0, --port, "8001"]
+    environment:
+      <<: *broker-environment
+      DATABASE_URL: postgresql://ingestion_app:${INGESTION_DB_PASSWORD}@postgresql/translator
+      INGESTION_KEY: ${INGESTION_KEY:?Set INGESTION_KEY}
+      FTP_HOST: ${FTP_HOST:-}
+      FTP_PORT: ${FTP_PORT:-21}
+      FTP_USER: ${FTP_USER:-anonymous}
+      FTP_PASSWORD: ${FTP_PASSWORD:-}
+      FTP_DIRECTORY: ${FTP_DIRECTORY:-/}
+      FTP_FINAL_WAV_READY: ${FTP_FINAL_WAV_READY:-false}
+      FTP_POLL_SECONDS: ${FTP_POLL_SECONDS:-5}
+    volumes:
+      - audio:/audio
+  transcription:
+    <<: *backend
+    command: [python, worker.py, transcription]
+    environment:
+      <<: *broker-environment
+      DATABASE_URL: postgresql://transcription_app:${TRANSCRIPTION_DB_PASSWORD}@postgresql/translator
+      TRANSCRIPTION_COMMAND: ${TRANSCRIPTION_COMMAND}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-300}
+    volumes:
+      - audio:/audio
+      - ./infra/models/runtime:/models:ro
+  text-processing:
+    <<: *backend
+    command: [python, worker.py, text_processing]
+    environment:
+      <<: *broker-environment
+      DATABASE_URL: postgresql://text_processing_app:${TEXT_PROCESSING_DB_PASSWORD}@postgresql/translator
+      SIMPLIFICATION_COMMAND: ${SIMPLIFICATION_COMMAND}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-300}
+    volumes:
+      - audio:/audio
+      - ./infra/models/runtime:/models:ro
+  gateway:
+    <<: *backend
+    command: [python, serve_gateway.py]
+    environment:
+      <<: *broker-environment
+      DATABASE_URL: postgresql://gateway_app:${GATEWAY_DB_PASSWORD}@postgresql/translator
+      INGESTION_KEY: ${INGESTION_KEY:?Set INGESTION_KEY}
+      APP_TOKENS: ${APP_TOKENS:?Set APP_TOKENS}
+      API_TLS_CERT: ${API_TLS_CERT:-}
+      API_TLS_KEY: ${API_TLS_KEY:-}
+    volumes:
+      - ./infra/gateway/runtime:/tls:ro
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:8000:8000"
+
+volumes:
+  audio:
+  database:
+  broker:

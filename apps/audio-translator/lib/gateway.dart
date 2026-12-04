@@ -1,0 +1,50 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+
+typedef Job = Map<String, dynamic>;
+
+class Gateway {
+  Gateway(this.base, this.token);
+
+  final Uri base;
+  final String token;
+  final HttpClient _client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 10);
+
+  Future<dynamic> _request(String method, String path, {XFile? file}) async {
+    final target = base
+        .resolve(path)
+        .replace(
+          queryParameters: file == null ? null : {'filename': file.name},
+        );
+    final request = await _client.openUrl(method, target);
+    request.followRedirects = false;
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    if (file != null) {
+      request.contentLength = await file.length();
+      request.headers.contentType = ContentType.binary;
+      await request.addStream(file.openRead());
+    }
+    final response = await request.close().timeout(const Duration(minutes: 2));
+    final body = await response.transform(utf8.decoder).join();
+    final data = body.isEmpty ? null : jsonDecode(body);
+    if (response.statusCode >= 300) {
+      final detail = data is Map ? data['detail'] : null;
+      throw StateError(
+        detail is String ? detail : 'Request failed (${response.statusCode})',
+      );
+    }
+    return data;
+  }
+
+  Future<List<Job>> list() async =>
+      (await _request('GET', '/jobs') as List).cast<Job>();
+  Future<Job> detail(String id) async =>
+      await _request('GET', '/jobs/$id') as Job;
+  Future<void> upload(XFile file) async =>
+      _request('POST', '/jobs', file: file);
+  Future<void> delete(String id) async => _request('DELETE', '/jobs/$id');
+  void close() => _client.close(force: true);
+}

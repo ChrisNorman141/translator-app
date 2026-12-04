@@ -1,0 +1,4 @@
+root ::= "{" ws "\"text\"" ws ":" ws string ws "," ws "\"tags\"" ws ":" ws "{" ws "\"nouns\"" ws ":" ws array ws "," ws "\"adjectives\"" ws ":" ws array ws "," ws "\"adverbs\"" ws ":" ws array ws "}" ws "}"
+array ::= "[" ws (string (ws "," ws string)*)? ws "]"
+string ::= "\"" ([^"\\\x00-\x1f] | "\\" ["\\/bfnrt])* "\""
+ws ::= [ \t\n\r]*

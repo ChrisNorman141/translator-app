@@ -1,0 +1,9 @@
+# Gateway API
+
+The Python API authenticates app accounts with provisioned bearer tokens, filters collections, forwards uploads and deletion to ingestion, and projects RabbitMQ job status in the `gateway` schema. The Flutter gateway refreshes collections over HTTP, including after disconnects. All signed-in accounts can view and delete shared FTP results. Manually uploaded jobs are visible and deletable by their owner.
+
+Configure `APP_TOKENS` as a JSON object mapping stable account IDs to distinct random tokens of at least 24 characters. Set `INGESTION_KEY` for service-to-service calls. Run with `docker compose up -d gateway` from the repository root. For same-host verification run `curl http://127.0.0.1:8000/health` when TLS is disabled. The app requires HTTPS for non-loopback connections.
+
+For a real device, mount the Nano certificate and key under `infra/gateway/runtime/`, give container UID 10001 read access, and set `API_TLS_CERT=/tls/cert.pem`, `API_TLS_KEY=/tls/key.pem` and `API_BIND_ADDRESS` to the Nano's client-facing address. Use a certificate whose name matches the app URL and whose issuer the device trusts.
+
+Routes are `GET /health`, `GET /jobs`, `GET /jobs/{id}`, `POST /jobs?filename=example.wav` with a raw WAV body, and `DELETE /jobs/{id}`. Uvicorn serves OpenAPI at `/openapi.json`.

@@ -17,8 +17,8 @@ Companion to [the PRD](product-requirements-document.md). The end-user device ru
 
 | Service | Patterns and rationale |
 | --- | --- |
-| Device gateway | **Facade and adapter.** Expose a typed Dart interface to Flutter for sign-in, uploads, queries, deletion and status streaming. On reconnect, refresh from the API. This can live in the app process on both platforms. |
-| Nano API and status relay | **Backend for frontend and read model.** Authenticate requests and enforce collection permissions for uploads, reads, deletion and live status. Consume RabbitMQ status events and serve a persisted collection view plus live updates. This lets clients catch up after sleep and keeps broker and database credentials on the Nano. Own the gateway schema. |
+| Device gateway | **Facade and adapter.** Expose a Dart interface to Flutter for sign-in, uploads, queries and deletion. Refresh job status through the API while the app is open. The gateway runs in the app process on both platforms. |
+| Nano API and status relay | **Backend for frontend and read model.** Authenticate requests and enforce collection permissions for uploads, reads and deletion. Consume RabbitMQ status events and persist collection revisions in the gateway schema. Serve current job status from PostgreSQL so clients can catch up after sleep. Keep broker and database credentials on the Nano. |
 | Ingestion | **Scheduled poller and source adapters.** Poll FTP independently of the app and feed ready files and manual uploads into the same validation path. Use a unique filename claim for active FTP imports and store WAV copies in a managed Nano volume. |
 | Transcription | **Queue worker and model adapter.** Read the stored WAV by reference, run local English speech-to-text and persist the transcript. An adapter makes model candidates interchangeable for on-device benchmarking. |
 | Text processing | **Pipeline and model adapter.** Rewrite with a local LLM, tag the resulting text, and validate highlight spans. Keep tagging as a distinct step so a lightweight part-of-speech tagger can be evaluated independently. |
@@ -133,13 +133,15 @@ flowchart LR
     QueuedAgain --> Queued
 ```
 
-- **API and event contracts.** Draft OpenAPI for upload, list, detail, delete and status streaming. Define versioned RabbitMQ events with event ID, job ID, stage and an ordering revision for the status projection. Reconnect by reloading persisted state.
-- **Deletion and recovery.** Proposed flow marks the old job as deleting, removes its outputs, logs and any managed Nano copy, then releases the FTP filename claim after cleanup. Fence worker writes and projection updates by job ID so stale events cannot recreate the old result. The external WAV stays in place.
+- **API and event contracts.** The API serves OpenAPI for upload, list, detail and delete. RabbitMQ events carry the job ID and outbox revision, and status events also carry the stage. Reconnect by reloading persisted state.
+- **Deletion and recovery.** Ingestion deletes the old job and cascades to its database records, releasing the FTP filename claim. It then removes the old Nano WAV copy by job ID. Workers and projections check the job ID so stale events cannot recreate the old result. The external WAV stays in place.
 - **Acceptance checklist.** Benchmark FTP readiness to persisted result within five minutes for a two-minute WAV, with the app open to verify the display and the full stack running on the 4 GB Nano. Record peak memory and stage timing. Test partial uploads, duplicate delivery, client reconnect, cross-account visibility, deletion and fresh import of the same filename.
 ## First implementation milestone
+
+The MVP uses provisioned account tokens and refreshes the persisted collection every three seconds while the app is open. RabbitMQ events update the Nano's collection projection. Docker mounts locally provisioned model binaries and weights for the two inference workers. Setup and smoke checks are in the [repository README](../README.md).
 
 Scaffold the monorepo, then build one end-to-end path from a completed WAV on FTP to a saved result served by the Nano API. Use that path for the first hardware benchmark before expanding the UI and backend.
 
 - **FTP readiness.** Use a temporary filename followed by a rename to `.wav` after upload when the recorder supports it. Verify that behaviour on the actual external source before relying on it. If the recorder cannot do this, establish another completion signal before enabling automated imports.
 - **Nano benchmark inputs.** Record the exact Nano model and installed JetPack version, and use a representative two-minute English WAV. Run the full stack on the 4 GB Nano and record model compatibility, output quality, peak memory, and elapsed time from FTP readiness to display against the five-minute target. Use those measurements to select models.
-- **Sign-in.** The API requires an authenticated account. The sign-in mechanism remains to be selected.
+- **Sign-in.** The API uses administrator-provisioned bearer tokens for stable account IDs. Use HTTPS when connecting from another device.

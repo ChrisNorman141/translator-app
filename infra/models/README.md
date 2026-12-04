@@ -1,0 +1,7 @@
+# Nano model runtime
+
+The inference workers use local command-line adapters with a shared inference lock. Docker includes Python and FFmpeg. Provision Nano-compatible CPU builds of `whisper-cli` and `llama-cli` and compatible speech and instruction weights under the ignored `runtime/` directory. The stock commands expect executable binaries named `whisper-cli` and `llama-cli`, and readable weights named `speech.bin` and `language.gguf`. Use binaries compatible with the architecture and libraries of the backend image. Set executable permissions on the Nano. Small whisper.cpp weights and a small quantised instruction model are starting candidates.
+
+Test the binaries in the worker containers before processing recordings with `docker compose run --rm transcription /models/whisper-cli --help` and `docker compose run --rm text-processing /models/llama-cli --help`. The llama.cpp adapter expects the CLI flags listed in `services/common/model_runner.py` and the included JSON grammar. Model artifacts and runtime binaries are supplied separately.
+
+Override `TRANSCRIPTION_COMMAND` or `SIMPLIFICATION_COMMAND` with JSON argument arrays to use different runtimes. Transcription passes `{audio}` and `{output}`; write the English transcript as UTF-8. Simplification passes `{prompt}` and `{output}`; write JSON with `text` and a `tags` object containing word arrays named `nouns`, `adjectives`, and `adverbs`. Commands execute directly. Model fit, output quality and the five-minute target require the actual Nano benchmark.
