@@ -8,6 +8,7 @@ Transcribe English WAV files on a 4 GB NVIDIA Nano, rewrite the text in plain En
 - [Gateway API](services/gateway/README.md), [ingestion](services/ingestion/README.md), [transcription](services/transcription/README.md), and [text processing](services/text-processing/README.md)
 - [PostgreSQL](infra/postgresql/README.md), [RabbitMQ](infra/rabbitmq/README.md), and [local model runtime](infra/models/README.md)
 - [Product requirements](docs/product-requirements-document.md) and [software design, ERD and wireframes](docs/software-design-specification.md)
+- [Docker startup troubleshooting on Windows](docs/windows-docker-startup.md)
 
 ## Prerequisites
 
@@ -20,16 +21,26 @@ Transcribe English WAV files on a 4 GB NVIDIA Nano, rewrite the text in plain En
 ### Local full-stack development on Windows
 
 1. Complete the Windows frontend setup above. Install and start Docker Desktop with the WSL 2 backend for Linux containers. Reopen VS Code after installing Docker. [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/) · [WSL 2 backend](https://docs.docker.com/desktop/features/wsl/)
-2. In the VS Code terminal, run `docker info` to confirm the engine is running and `docker compose version` to confirm Compose is available.
-3. Copy `.env.example` to `.env` in the repository root if needed. Set distinct random URL-safe passwords and an ingestion key, and configure `APP_TOKENS` with a stable account ID and a random token of at least 24 characters. Run `docker compose config --quiet` to validate the configuration.
+2. In the terminal you will use to start the app, run `docker version` and check for both **Client** and **Server**. Run `docker compose version` and `Get-Command docker-credential-desktop`. If a command is missing, see the [Windows Docker startup guide](docs/windows-docker-startup.md).
+3. From the repository root, run `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`. Set distinct random URL-safe passwords and an ingestion key, and configure `APP_TOKENS` with a stable account ID and a random token of at least 24 characters. Keep the default loopback address and TLS settings for same-machine testing. Leave `FTP_HOST` blank for manual uploads.
 4. To process WAV files end to end, provision the [model runtime](infra/models/README.md) with binaries compatible with the Linux containers and host CPU architecture, plus the model weights.
 
-Select **Audio Translator: Full Stack (Windows)** in **Run and Debug**. The first run can take several minutes to pull images, build the backend, and wait for services. Check the **Start Audio Translator backend** task in the **Terminal** tab for progress or errors. With the default local settings, connect to `http://127.0.0.1:8000` using your account's token.
+Select **Audio Translator: Full Stack (Windows)** in **Run and Debug**, or start the backend manually from the repository root in PowerShell:
+
+```powershell
+docker compose config --quiet
+docker compose build
+docker compose up -d --wait --wait-timeout 120
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+The first build can take several minutes. Continue when the health check returns `status: ok`. Open the Flutter app and enter `http://127.0.0.1:8000` and the token value from `APP_TOKENS`. You can sign in and browse collections before provisioning models. WAV processing requires the model runtime.
 
 ## Run on the Nano
 
 1. On the Nano, install Docker with Compose and provision the [local model runtime](infra/models/README.md). Prepare `.env` with deployment-specific credentials as described above.
-2. Run `docker compose config --quiet` and `docker compose up --build -d` from the repository root. Verify the [gateway health endpoint](services/gateway/README.md). Enable FTP only after verifying the producer's completion signal.
+2. From the repository root, run `docker compose config --quiet`, `docker compose build`, and `docker compose up -d --wait --wait-timeout 120`. Verify the [gateway health endpoint](services/gateway/README.md). Enable FTP only after verifying the producer's completion signal.
 3. For a different client device, configure the [gateway TLS certificate and bind address](services/gateway/README.md). Open the [Flutter app](apps/audio-translator/README.md), enter the Nano API origin, and sign in with a configured token. Use **Choose WAV** or open **Shared FTP** to view imported jobs.
 
 For local development, use the [Visual Studio Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) to start the Flutter frontend by itself or with the local Docker backend.
