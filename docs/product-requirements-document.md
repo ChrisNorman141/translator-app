@@ -16,10 +16,10 @@ Turn recorded English speech into a transcript and a plain-English version with 
 
 - **MVP turnaround target.** For a two-minute WAV, show the completed result within five minutes of the file becoming ready on FTP, including polling delay, queue time, and processing. This is 2.5 times the audio duration for the benchmark. Verify it on the 4 GB Nano.
 
-- **Required stack.** Flutter/Dart for the UI, RabbitMQ for messaging, Python for backend microservices, and Docker for containerisation. Package the Nano services and infrastructure as containers. Gateway packaging for Android and Windows remains open.
-- **End-user device.** An Android phone or Windows laptop runs the Flutter frontend and app gateway. The gateway forwards uploads to the Nano and consumes RabbitMQ status and result events for the frontend.
+- **Required stack.** Flutter/Dart for the UI, RabbitMQ for messaging, Python for backend microservices, and Docker for containerisation. Package the Nano services and infrastructure as containers.
+- **End-user device.** An Android phone or Windows laptop runs the Flutter frontend and its in-process Dart gateway. The gateway calls the authenticated Python API on the Nano for uploads, collections, deletion, and live status.
 - **External source.** A separate device hosts the FTP server. The Nano's ingestion service polls it for new WAV files.
-- **NVIDIA Nano.** Runs the ingestion, transcription, and text-processing microservices. Both the speech-to-text model and the LLM must run locally on the 4 GB Nano. Validate model choices and two-minute processing on the device with the rest of the stack running. The proposed deployment also hosts RabbitMQ on the Nano.
+- **NVIDIA Nano.** Runs the authenticated Python API and status relay, the ingestion, transcription, and text-processing microservices, RabbitMQ, and PostgreSQL. The API enforces collection permissions and relays RabbitMQ-backed status. Broker and database access stay on the Nano. Both AI models run locally on the 4 GB Nano.
 
 ```mermaid
 flowchart LR
@@ -29,6 +29,7 @@ flowchart LR
     end
 
     subgraph Nano[NVIDIA Nano]
+        API[Authenticated Python API and status relay]
         Ingest[Ingestion service] -->|Audio ready| MQ[RabbitMQ]
         MQ -->|Transcription job| STT[Transcription service]
         STT -->|Transcript ready| MQ
@@ -45,9 +46,10 @@ flowchart LR
     end
 
     Ingest -->|Poll for new WAV files| Server
-    Gateway -->|Forward WAV upload| Ingest
-    MQ -->|Job status and results| Gateway
-    Gateway -->|Collection data and logs| DB
+    Gateway <-->|Uploads, collections, deletion and live status| API
+    API -->|Submit manual upload| Ingest
+    MQ -->|Job status and results| API
+    API -->|Collection data and logs| DB
 ```
 
 ## Data storage
