@@ -15,4 +15,6 @@ Transcribe English WAV files on a 4 GB NVIDIA Nano, rewrite the text in plain En
 2. Run `docker compose config --quiet` and `docker compose up --build -d` from the repository root. Verify the [gateway health endpoint](services/gateway/README.md). Enable FTP only after verifying the producer's completion signal.
 3. For a different client device, configure the [gateway TLS certificate and bind address](services/gateway/README.md). Open the [Flutter app](apps/audio-translator/README.md), enter the Nano API origin, and sign in with a configured token. Use **Choose WAV** or open **Shared FTP** to view imported jobs.
 
+For local development, use the [Visual Studio Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) to start the Flutter frontend by itself or with the local Docker backend.
+
 For acceptance, run a representative two-minute English WAV through the external FTP source on the actual Nano. Record JetPack, exact board model, model versions, peak memory and time from ready file to displayed result. The target is five minutes. Verify a shared result can be deleted and regenerated, and that private uploads are isolated between accounts.

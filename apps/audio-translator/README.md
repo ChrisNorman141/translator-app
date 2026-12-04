@@ -5,3 +5,12 @@ Runs on Android and Windows. The in-process Dart gateway authenticates to the Na
 From this directory use `flutter pub get`, `flutter analyze`, and `flutter test`. Run with `flutter run -d windows` or select a connected Android device with `flutter devices` and `flutter run -d DEVICE_ID`. Enter the Nano HTTPS origin and your token. On a same-host desktop development setup the app also accepts loopback HTTP.
 
 Verify the shared and private tabs, file upload, progress, result highlights, and deletion. Use two tokens to verify private records stay with the uploading account.
+
+## Run and Debug in Visual Studio Code
+
+Open the repository root with the Flutter extension installed. In **Run and Debug**, select a profile and press F5.
+
+- **Audio Translator: Frontend Only** launches Flutter on the selected device without starting Docker. You can inspect the connection screen offline, or connect to an existing gateway to exercise signed-in screens. Run `flutter test` from this directory for automated widget tests without a backend.
+- **Audio Translator: Full Stack (Windows)** starts the local Compose services before launching the Windows client. Have Docker running with Compose support, populate the repository root's `.env` from `.env.example`, and provision the [model runtime](../../infra/models/README.md) for the local Linux containers to process WAV files. With the default bind and TLS settings, enter `http://127.0.0.1:8000` and a token from `APP_TOKENS`.
+
+The backend stays running after the debug session ends. Run `docker compose down` from the repository root to stop it.

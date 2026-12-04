@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Audio Translator: Frontend Only",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/audio-translator",
+      "program": "${workspaceFolder}/apps/audio-translator/lib/main.dart"
+    },
+    {
+      "name": "Audio Translator: Full Stack (Windows)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/audio-translator",
+      "program": "${workspaceFolder}/apps/audio-translator/lib/main.dart",
+      "deviceId": "windows",
+      "preLaunchTask": "Start Audio Translator backend"
+    }
+  ]
+}
