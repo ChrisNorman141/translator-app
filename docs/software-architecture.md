@@ -4,6 +4,8 @@ This reference describes the current source. For the device and deployment bound
 
 ## Components and data
 
+[Software architecture and RabbitMQ topology at a glance](software-architecture-rabbitmq.png)
+
 ```mermaid
 flowchart TD
     Session["SessionView · address and token"] --> Dart["Dart Gateway · HTTP requests"]
