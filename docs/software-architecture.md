@@ -57,6 +57,8 @@ For playback, the gateway authorizes the job against PostgreSQL and reads the ma
 
 ## Events and stage handoffs
 
+[RabbitMQ pipeline diagram](rabbitmq-pipeline.png)
+
 The [messaging module](../services/common/messaging.py) uses durable queues on the direct `translator` exchange. Each JSON message carries `job_id` and `revision` (the outbox row ID). Workers load audio or text by job reference.
 
 See the [developer training guide](developer-training.md#how-audio-translator-uses-rabbitmq) for the full broker flow and inspection commands.
