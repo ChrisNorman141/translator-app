@@ -93,6 +93,7 @@ services:
       API_TLS_KEY: ${API_TLS_KEY:-}
     volumes:
       - ./infra/gateway/runtime:/tls:ro
+      - audio:/audio:ro
     ports:
       - "${API_BIND_ADDRESS:-127.0.0.1}:8000:8000"
 

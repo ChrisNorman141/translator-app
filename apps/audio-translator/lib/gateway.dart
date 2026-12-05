@@ -13,7 +13,11 @@ class Gateway {
   final HttpClient _client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10);
 
-  Future<dynamic> _request(String method, String path, {XFile? file}) async {
+  Future<HttpClientResponse> _send(
+    String method,
+    String path, {
+    XFile? file,
+  }) async {
     final target = base
         .resolve(path)
         .replace(
@@ -27,7 +31,20 @@ class Gateway {
       request.headers.contentType = ContentType.binary;
       await request.addStream(file.openRead());
     }
-    final response = await request.close().timeout(const Duration(minutes: 2));
+    return request.close().timeout(
+      const Duration(minutes: 2),
+      onTimeout: () {
+        request.abort();
+        throw StateError('The server took too long to respond.');
+      },
+    );
+  }
+
+  Future<dynamic> _request(String method, String path, {XFile? file}) async {
+    return _readJson(await _send(method, path, file: file));
+  }
+
+  Future<dynamic> _readJson(HttpClientResponse response) async {
     final body = await response.transform(utf8.decoder).join();
     final data = body.isEmpty ? null : jsonDecode(body);
     if (response.statusCode >= 300) {
@@ -43,6 +60,21 @@ class Gateway {
       (await _request('GET', '/jobs') as List).cast<Job>();
   Future<Job> detail(String id) async =>
       await _request('GET', '/jobs/$id') as Job;
+  Future<void> downloadAudio(String id, File destination) async {
+    final response = await _send('GET', '/jobs/$id/audio');
+    if (response.statusCode >= 300) {
+      if (response.headers.contentType?.mimeType == 'application/json') {
+        await _readJson(response);
+      } else {
+        await response.drain<void>();
+      }
+      throw StateError('Recording audio is unavailable.');
+    }
+    await response
+        .timeout(const Duration(seconds: 30))
+        .pipe(destination.openWrite());
+  }
+
   Future<void> upload(XFile file) async =>
       _request('POST', '/jobs', file: file);
   Future<void> delete(String id) async => _request('DELETE', '/jobs/$id');

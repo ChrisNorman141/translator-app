@@ -6,6 +6,8 @@ From this directory use `flutter pub get`, `flutter analyze`, and `flutter test`
 
 Verify the shared and private tabs, file upload, progress, result highlights, and deletion. Use two tokens to verify private records stay with the uploading account.
 
+Select a recording and choose **Play audio** in the detail panel to listen to its original WAV. Use the same control to pause and resume. On a narrow screen, the control appears in the recording detail view. The app fetches the WAV with the account token on first play, uses a temporary local copy, and releases playback when the detail panel closes or the selected recording changes. For verification, play a known private upload or shared recording and switch to another recording while it is playing.
+
 ## Run and Debug in Visual Studio Code
 
 Open the repository root with the Flutter extension installed. In **Run and Debug**, select a profile and press F5.

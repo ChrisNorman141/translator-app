@@ -1,4 +1,6 @@
+import 'package:audio_translator/gateway.dart';
 import 'package:audio_translator/main.dart';
+import 'package:audio_translator/recordings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,4 +18,41 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('Shows audio playback for the selected recording', (
+    tester,
+  ) async {
+    final gateway = _RecordingGateway();
+    addTearDown(gateway.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Recordings(gateway: gateway, signOut: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Play audio'), findsNothing);
+    await tester.tap(find.text('sample.wav'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Play audio'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+class _RecordingGateway extends Gateway {
+  _RecordingGateway() : super(Uri.parse('http://127.0.0.1:8000'), 'test');
+
+  static const Job _recording = {
+    'id': 'sample',
+    'filename': 'sample.wav',
+    'shared': true,
+    'status': 'queued',
+  };
+
+  @override
+  Future<List<Job>> list() async => [_recording];
+
+  @override
+  Future<Job> detail(String id) async => _recording;
 }

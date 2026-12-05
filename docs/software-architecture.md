@@ -42,11 +42,14 @@ The gateway publishes FastAPI OpenAPI at `/openapi.json` and interactive documen
 | `POST /jobs?filename=<name.wav>` | Raw WAV body | 201 with `{"id":"<UUID>"}` after registration |
 | `GET /jobs` | No query parameters | 200 array of `id`, `filename`, `shared`, `status`, `revision`, `created_at`, `error`, newest first |
 | `GET /jobs/{job_id}` | UUID path parameter | 200 object with `id`, `filename`, `shared`, `status`, `error`, `original_text`, `simplified_text`, `highlights` |
+| `GET /jobs/{job_id}/audio` | UUID path parameter | 200 original WAV stream with `Content-Type: audio/wav` and `Cache-Control: no-store` |
 | `DELETE /jobs/{job_id}` | UUID path parameter | 204 after database deletion and WAV unlink |
 
 An invalid token returns 401. Missing jobs and other accounts' private jobs return 404 on detail and deletion. Invalid upload names or WAV headers return 400. The gateway returns 503 on an ingestion transport error. Read rows can contain null values for fields still pending, such as revision, text or highlights. Each highlight has inclusive `start` and exclusive `end` UTF-16 offsets and a `kind` of `nouns`, `adjectives` or `adverbs`.
 
 For upload and delete, the gateway calls ingestion over internal HTTP with `X-Internal-Key` and an `owner` query parameter derived from the authenticated account. The gateway streams upload bytes to ingestion, which stages them on disk and checks the container header. Full audio decoding occurs in transcription.
+
+For playback, the gateway authorizes the job against PostgreSQL and reads the managed WAV through a read-only mount. The app downloads it on first play to a temporary local file and releases the player and file when the detail panel closes or changes selection.
 
 ## Events and stage handoffs
 

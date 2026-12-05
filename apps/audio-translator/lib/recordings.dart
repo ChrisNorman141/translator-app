@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import 'gateway.dart';
+import 'recording_player.dart';
 
 class Recordings extends StatefulWidget {
   const Recordings({super.key, required this.gateway, required this.signOut});
@@ -208,6 +209,12 @@ class _RecordingsState extends State<Recordings> {
         const SizedBox(height: 8),
         Text(
           '${job['shared'] == true ? 'Shared FTP' : 'Private'} · ${_status(job)}',
+        ),
+        const SizedBox(height: 12),
+        RecordingPlayer(
+          key: ValueKey(job['id']),
+          gateway: widget.gateway,
+          jobId: job['id'] as String,
         ),
         if (job['error'] != null) Text(job['error'] as String),
         if (simplified != null) ...[

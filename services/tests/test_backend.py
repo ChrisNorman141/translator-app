@@ -30,6 +30,35 @@ class GatewayTests(unittest.TestCase):
         cursor.execute.assert_called_once()
         self.assertEqual(cursor.execute.call_args.args[1], ("alice",))
 
+    def test_audio_stream_requires_a_visible_job(self):
+        job_id = "48df7e77-0a58-4c48-a245-f175a840b645"
+        url = f"/jobs/{job_id}/audio"
+        token = "unit-test-token-for-alice"
+        headers = {"Authorization": f"Bearer {token}"}
+        wav = b"RIFF\x00\x00\x00\x00WAVE"
+        with tempfile.TemporaryDirectory() as directory:
+            audio = Path(directory)
+            (audio / f"{job_id}.wav").write_bytes(wav)
+            with (
+                patch.dict("os.environ", {"APP_TOKENS": json.dumps({"alice": token})}),
+                patch.object(gateway, "AUDIO", audio),
+                patch.object(gateway, "database") as database,
+            ):
+                cursor = database.return_value.__enter__.return_value
+                cursor.fetchone.side_effect = [None, {"?column?": 1}]
+                client = TestClient(gateway.app)
+                self.assertEqual(client.get(url).status_code, 401)
+                self.assertEqual(client.get(url, headers=headers).status_code, 404)
+                response = client.get(url, headers=headers)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "audio/wav")
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertEqual(response.content, wav)
+        for query in cursor.execute.call_args_list:
+            self.assertIn("owner_id IS NULL OR owner_id=%s", query.args[0])
+            self.assertEqual(query.args[1], (job_id, "alice"))
+
 
 class IngestionTests(unittest.TestCase):
     def test_valid_wave_is_registered_and_queued(self):

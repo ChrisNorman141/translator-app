@@ -2,6 +2,8 @@
 
 The API and status handler live in [api.py](api.py). Compose starts the service with `python -m gateway.main` from the image's application directory.
 
+`GET /jobs/{job_id}/audio` streams the original WAV from the read-only audio volume as `audio/wav`. It uses the same bearer token and private/shared visibility rules as recording detail. A missing, inaccessible or unavailable recording returns 404. The response asks intermediaries to avoid caching the audio.
+
 Run the [backend unit tests](../../docs/developer-training.md#choose-the-test-that-matches-the-change) for authentication and list handling. The [backend smoke test](../../infra/testing/README.md) exercises the live gateway and database.
 
 The Python API authenticates app accounts with provisioned bearer tokens, filters collections, forwards uploads and deletion to ingestion, and projects RabbitMQ job status in the `gateway` schema. The Flutter gateway refreshes collections over HTTP, including after disconnects. All signed-in accounts can view and delete shared FTP results. Manually uploaded jobs are visible and deletable by their owner.

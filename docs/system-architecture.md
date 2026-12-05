@@ -22,6 +22,7 @@ flowchart LR
       API -->|"Internal HTTP"| Ingest
       Ingest --> Audio
       Audio --> Workers
+      Audio -->|"Read-only for playback"| API
       Ingest --> Broker
       Broker --> Workers
       Broker --> API
@@ -40,7 +41,7 @@ Docker Compose runs the gateway, ingestion, two workers, RabbitMQ and PostgreSQL
 
 | Boundary | Exchange | Access and ownership |
 | --- | --- | --- |
-| User device → gateway | Upload WAV bytes, list jobs, fetch job detail, delete jobs | A provisioned bearer token maps to an account. Private jobs are visible and deletable only by that account. Any authenticated account can view and delete shared jobs. |
+| User device → gateway | Upload WAV bytes, list jobs, fetch job detail, play the original WAV, delete jobs | A provisioned bearer token maps to an account. Private jobs are visible and deletable only by that account. Any authenticated account can view and delete shared jobs. Playback follows the same visibility rules. |
 | Ingestion → external FTP server | Poll directory and download final `.wav` files | The producer owns the source file and its readiness signal. Enable polling only after verifying that final names mark completed uploads. Jobs already registered for a shared filename are skipped. |
 | Operator → backend host | Provision tokens, FTP settings, model files and TLS; start and inspect Compose services | The backend holds managed WAV copies, job data, transcripts and results. Database and broker access stay inside the Compose deployment. |
 
