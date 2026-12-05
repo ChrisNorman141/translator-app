@@ -16,7 +16,8 @@ def transcribe(audio, output):
 
 
 def simplify(prompt, output):
-    with Path(output).open("w", encoding="utf-8") as result:
+    output = Path(output)
+    with output.open("w", encoding="utf-8") as result:
         subprocess.run(
             [str(MODELS / "llama-cli"), "-m", str(MODELS / "language.gguf"),
              "-f", prompt, "-n", "1536", "-c", "4096", "--no-display-prompt",
@@ -24,6 +25,10 @@ def simplify(prompt, output):
              "--grammar-file", "/app/result.gbnf"],
             check=True, stdout=result,
         )
+    # Some llama-cli versions append a console marker after the generated JSON.
+    text = output.read_text(encoding="utf-8").rstrip()
+    if text.endswith(" [end of text]"):
+        output.write_text(text.removesuffix(" [end of text]"), encoding="utf-8")
 
 
 if __name__ == "__main__":
