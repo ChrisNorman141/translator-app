@@ -1,17 +1,94 @@
 # Ingestion
 
-Compose serves `ingestion.api:app` with Uvicorn. The ingestion modules run in the same container.
+## Overview
 
-- [api.py](api.py) handles HTTP requests and starts the FTP poller and outbox dispatcher.
-- [auth.py](auth.py) checks the internal key on upload and delete requests.
-- [recordings.py](recordings.py) validates WAV headers and coordinates job registration, deletion and file cleanup. Registration writes the job, log and outbox events in one database transaction.
-- [repository.py](repository.py) contains the SQL for job claims, FTP filename lookups and owner-scoped deletion.
-- [ftp.py](ftp.py) downloads eligible WAVs and passes them to the same registration workflow as HTTP uploads.
+Accepts private WAV uploads and imports shared WAVs from FTP. Owns `ingestion.job`, `ingestion.outbox`, `ingestion.logs`, and the WAV copy in `/audio`.
 
-Run the [backend unit tests](../../docs/developer-training.md#choose-the-test-that-matches-the-change) for WAV validation and registration. Use the [backend smoke test](../../infra/testing/README.md) for the deployed upload path, and the FTP check below for the external producer path.
+## Key features
 
-Owns WAV storage, job status, FTP filename claims and the outbox in the `ingestion` PostgreSQL schema. The internal API receives uploads and deletes from the gateway. Postgres cascades a job deletion through application records, while ingestion removes its Nano WAV copy. The external FTP file stays in place.
+- Validates WAV headers and claims shared filenames without duplicates.
+- Registers jobs, logs and outbox events within one PostgreSQL transaction.
+- Dispatches durable events with RabbitMQ publisher confirms and removes WAV copies when jobs are deleted.
 
-Configure `FTP_HOST`, `FTP_PORT`, `FTP_USER`, `FTP_PASSWORD`, `FTP_DIRECTORY` and `FTP_POLL_SECONDS` in the root environment. Set `FTP_FINAL_WAV_READY=true` only after confirming the producer exposes its final `.wav` name on completion. The poller skips filenames already claimed and retries at the next poll. The dispatcher publishes durable outbox messages to RabbitMQ with publisher confirms.
+## Architecture
 
-Run with `docker compose up -d ingestion` from the repository root. Verify with `docker compose logs ingestion` and a finalised WAV with a new filename. Delete the result in the app and verify a subsequent poll creates a different job ID.
+The container starts `uvicorn src.entrypoints.api:app --host 0.0.0.0 --port 8001`. See the [service architecture](docs/architecture.md) for dependencies and data flow.
+
+## Technology stack
+
+Python 3.11, FastAPI, Uvicorn, Python FTP client, PostgreSQL and RabbitMQ.
+
+## Repository structure
+
+| Path | Contents |
+| --- | --- |
+| `docs/` | Component architecture and runtime behavior |
+| `build/` | Docker Compose service definition |
+| `src/entrypoints/` | HTTP routes or message handlers |
+| `src/application/` | Service workflows |
+| `src/infrastructure/` | SQL and external adapters |
+| `tests/unit/` | Isolated unit tests |
+| `tests/integration/` | Tests using real infrastructure dependencies |
+
+## Prerequisites
+
+Use Docker with Compose and Linux containers. Configure the [root environment](../../README.md#local-full-stack-development-on-windows). The test harness also needs PowerShell.
+
+## Getting started
+
+From the repository root, start the service and its required local dependencies.
+
+```powershell
+docker compose up -d --build ingestion
+```
+
+Upload through the gateway or enable FTP and add a finalized WAV with a new filename. Check the registration event in Docker logs. Delete a shared result and verify the next eligible poll queues the remaining FTP file with a new job ID.
+
+## Configuration
+
+Set `INGESTION_KEY` to the same value as gateway. Configure `FTP_HOST`, `FTP_PORT`, `FTP_USER`, `FTP_PASSWORD`, `FTP_DIRECTORY` and `FTP_POLL_SECONDS` as needed. Set `FTP_FINAL_WAV_READY=true` only once the producer exposes the final WAV filename after the write completes. Blank `FTP_HOST` disables polling. Compose derives `DATABASE_URL` and `RABBITMQ_URL`.
+
+## Development
+
+Keep entry-point handling, application workflows and persistence in their respective source directories. Rebuild with `docker compose up -d --build ingestion` after a code change.
+
+### Logging
+
+Use `docker compose logs -f ingestion` for container logs. Structured application events include the service, severity, event and job ID where available. PostgreSQL retains the service’s job audit records. Avoid including credentials or recording content in application log events.
+
+## Testing
+
+From the repository root in PowerShell:
+
+```powershell
+./tests/run-backend.ps1 -Suite Unit -Service ingestion
+./tests/run-backend.ps1 -Suite Integration -Service ingestion
+```
+
+Unit tests check internal request authentication, WAV header rejection and registration. Integration tests check file and outbox writes, owner-scoped deletion, and cascading cleanup against PostgreSQL. The live FTP check uses the producer or a test FTP server. See the [repository test guide](../../tests/README.md) for the full pipeline.
+
+## Build
+
+Run `docker compose build ingestion` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../Dockerfile) packages the service source and shared runtime.
+
+## Deployment
+
+Run `docker compose up -d --build --wait ingestion` from the configured deployment checkout to deploy this service and its infrastructure dependencies. Use [the root stack deployment](../../README.md#run-on-the-nano) for the complete pipeline. Check `docker compose ps ingestion` and the service logs after deployment.
+
+## Contributing
+
+Follow the [repository working agreements](../../AGENTS.md). Run unit and integration tests for changes here and the repository smoke test for changes that affect handoffs. Update the component docs alongside the change.
+
+## Documentation
+
+- [Service architecture](docs/architecture.md)
+- [Backend contracts and job lifecycle](../../docs/software-architecture.md)
+- [Repository test guide](../../tests/README.md)
+
+## Known issues / roadmap
+
+FTP readiness depends on the producer’s final filename convention. Full audio decoding occurs in transcription. See the [product requirements](../../docs/product-requirements-document.md) for project scope.
+
+## Licence
+
+The repository has no licence file. Third-party dependencies and model assets retain their respective licences.

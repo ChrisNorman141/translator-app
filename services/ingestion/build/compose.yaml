@@ -1,0 +1,20 @@
+services:
+  ingestion:
+    build:
+      context: ../..
+      args:
+        SERVICE: ingestion
+    command: [uvicorn, src.entrypoints.api:app, --host, 0.0.0.0, --port, "8001"]
+    environment:
+      RABBITMQ_URL: amqp://translator:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+      DATABASE_URL: postgresql://ingestion_app:${INGESTION_DB_PASSWORD}@postgresql/translator
+      INGESTION_KEY: ${INGESTION_KEY:?Set INGESTION_KEY}
+      FTP_HOST: ${FTP_HOST:-}
+      FTP_PORT: ${FTP_PORT:-21}
+      FTP_USER: ${FTP_USER:-anonymous}
+      FTP_PASSWORD: ${FTP_PASSWORD:-}
+      FTP_DIRECTORY: ${FTP_DIRECTORY:-/}
+      FTP_FINAL_WAV_READY: ${FTP_FINAL_WAV_READY:-false}
+      FTP_POLL_SECONDS: ${FTP_POLL_SECONDS:-5}
+    volumes:
+      - audio:/audio

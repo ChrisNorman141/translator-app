@@ -28,9 +28,9 @@
       "type": "process",
       "command": "docker",
       "args": [
-        "compose", "run", "--no-deps", "--rm", "--build",
-        "--volume", "${workspaceFolder}/services/tests:/tests:ro",
-        "gateway", "python", "-m", "unittest", "discover", "-s", "/tests", "-v"
+        "compose", "run", "--no-deps", "--rm", "--build", "-T",
+        "--volume", "${workspaceFolder}/services/${input:backendService}/tests/unit:/tests:ro",
+        "${input:backendService}", "python", "-m", "unittest", "discover", "-s", "/tests", "-v"
       ],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
@@ -42,6 +42,14 @@
       "args": ["compose", "logs", "--tail", "80", "--follow", "gateway", "ingestion", "transcription", "text-processing"],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "backendService",
+      "type": "pickString",
+      "description": "Backend service to test",
+      "options": ["gateway", "ingestion", "transcription", "text-processing"]
     }
   ]
 }

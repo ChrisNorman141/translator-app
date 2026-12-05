@@ -1,8 +1,9 @@
 import shutil
 import uuid
 
+from common.operational_log import event
 from common.store import AUDIO, database, emit, log
-from ingestion import repository
+from src.infrastructure import repository
 
 
 def check_wav(path):
@@ -27,6 +28,7 @@ def register(path, filename, owner):
     except Exception:
         target.unlink(missing_ok=True)
         raise
+    event("ingestion", "recording_registered", job_id=job_id)
     return job_id
 
 
@@ -35,4 +37,5 @@ def delete_recording(job_id, owner):
         if not repository.delete_job(cursor, str(job_id), owner):
             return False
     (AUDIO / f"{job_id}.wav").unlink(missing_ok=True)
+    event("ingestion", "recording_deleted", job_id=str(job_id))
     return True

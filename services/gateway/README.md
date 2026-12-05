@@ -1,15 +1,94 @@
 # Gateway API
 
-The API and status handler live in [api.py](api.py). Compose starts the service with `python -m gateway.main` from the image's application directory.
+## Overview
 
-`GET /jobs/{job_id}/audio` streams the original WAV from the read-only audio volume as `audio/wav`. It uses the same bearer token and private/shared visibility rules as recording detail. A missing, inaccessible or unavailable recording returns 404. The response asks intermediaries to avoid caching the audio.
+Provides the Flutter app’s HTTP API. Owns `gateway.collection_item` and `gateway.logs`, and reads recording and result data through the gateway database role.
 
-Run the [backend unit tests](../../docs/developer-training.md#choose-the-test-that-matches-the-change) for authentication and list handling. The [backend smoke test](../../infra/testing/README.md) exercises the live gateway and database.
+## Key features
 
-The Python API authenticates app accounts with provisioned bearer tokens, filters collections, forwards uploads and deletion to ingestion, and projects RabbitMQ job status in the `gateway` schema. The Flutter gateway refreshes collections over HTTP, including after disconnects. All signed-in accounts can view and delete shared FTP results. Manually uploaded jobs are visible and deletable by their owner.
+- Authenticates provisioned accounts and filters private or shared recordings.
+- Streams WAVs without caching and forwards uploads and deletions to ingestion.
+- Projects RabbitMQ job statuses in revision order.
 
-Configure `APP_TOKENS` as a JSON object mapping stable account IDs to distinct random tokens of at least 24 characters. Set `INGESTION_KEY` for service-to-service calls. Start the full stack using the [root README](../../README.md#local-full-stack-development-on-windows) so uploads can reach ingestion and the workers. For same-host verification in PowerShell, run `Invoke-RestMethod http://127.0.0.1:8000/health` when TLS is disabled. A response of `status: ok` verifies gateway access to PostgreSQL. The app requires HTTPS for non-loopback connections.
+## Architecture
 
-For a real device, mount the Nano certificate and key under `infra/gateway/runtime/`, give container UID 10001 read access, and set `API_TLS_CERT=/tls/cert.pem`, `API_TLS_KEY=/tls/key.pem` and `API_BIND_ADDRESS` to the Nano's client-facing address. Use a certificate whose name matches the app URL and whose issuer the device trusts.
+The container starts `python -m src.entrypoints.main`. See the [service architecture](docs/architecture.md) for dependencies and data flow.
 
-Routes are `GET /health`, `GET /jobs`, `GET /jobs/{id}`, `POST /jobs?filename=example.wav` with a raw WAV body, and `DELETE /jobs/{id}`. Uvicorn serves OpenAPI at `/openapi.json`.
+## Technology stack
+
+Python 3.11, FastAPI, Uvicorn, HTTPX, PostgreSQL and RabbitMQ.
+
+## Repository structure
+
+| Path | Contents |
+| --- | --- |
+| `docs/` | Component architecture and runtime behavior |
+| `build/` | Docker Compose service definition |
+| `src/entrypoints/` | HTTP routes or message handlers |
+| `src/application/` | Service workflows |
+| `src/infrastructure/` | SQL and external adapters |
+| `tests/unit/` | Isolated unit tests |
+| `tests/integration/` | Tests using real infrastructure dependencies |
+
+## Prerequisites
+
+Use Docker with Compose and Linux containers. Configure the [root environment](../../README.md#local-full-stack-development-on-windows). The test harness also needs PowerShell.
+
+## Getting started
+
+From the repository root, start the service and its required local dependencies.
+
+```powershell
+docker compose up -d --build gateway ingestion
+```
+
+Run `Invoke-RestMethod http://127.0.0.1:8000/health` for the default local configuration. Run the pipeline smoke test to verify requests through ingestion and both workers.
+
+## Configuration
+
+Set `APP_TOKENS` to a JSON map of stable account IDs to distinct tokens of at least 24 characters. Set `INGESTION_KEY` to the same value as ingestion. `API_BIND_ADDRESS` defaults to `127.0.0.1`. To serve remote devices, use a trusted matching certificate and mount readable certificate and key files under `infra/gateway/runtime/`. Set `API_TLS_CERT=/tls/cert.pem` and `API_TLS_KEY=/tls/key.pem` together. Compose derives `DATABASE_URL` and `RABBITMQ_URL` from the deployment credentials.
+
+## Development
+
+Keep entry-point handling, application workflows and persistence in their respective source directories. Rebuild with `docker compose up -d --build gateway` after a code change.
+
+### Logging
+
+Use `docker compose logs -f gateway` for container logs. Structured application events include the service, severity, event and job ID where available. PostgreSQL retains the service’s job audit records. Avoid including credentials or recording content in application log events.
+
+## Testing
+
+From the repository root in PowerShell:
+
+```powershell
+./tests/run-backend.ps1 -Suite Unit -Service gateway
+./tests/run-backend.ps1 -Suite Integration -Service gateway
+```
+
+Unit tests check token enforcement and owner-scoped query paths. Integration tests check record visibility and rejection of stale status revisions against PostgreSQL. See the [repository test guide](../../tests/README.md) for the full pipeline.
+
+## Build
+
+Run `docker compose build gateway` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../Dockerfile) packages the service source and shared runtime.
+
+## Deployment
+
+Run `docker compose up -d --build --wait gateway` from the configured deployment checkout to deploy this service and its infrastructure dependencies. Use [the root stack deployment](../../README.md#run-on-the-nano) for the complete pipeline. Check `docker compose ps gateway` and the service logs after deployment.
+
+## Contributing
+
+Follow the [repository working agreements](../../AGENTS.md). Run unit and integration tests for changes here and the repository smoke test for changes that affect handoffs. Update the component docs alongside the change.
+
+## Documentation
+
+- [Service architecture](docs/architecture.md)
+- [Backend contracts and job lifecycle](../../docs/software-architecture.md)
+- [Repository test guide](../../tests/README.md)
+
+## Known issues / roadmap
+
+Accounts and access tokens are provisioned through environment configuration. See the [product requirements](../../docs/product-requirements-document.md) for project scope.
+
+## Licence
+
+The repository has no licence file. Third-party dependencies and model assets retain their respective licences.

@@ -1,10 +1,16 @@
 """CLI used by existing TRANSCRIPTION_COMMAND and SIMPLIFICATION_COMMAND settings."""
 import sys
 
-from text_processing.worker import run_llama
-from transcription.worker import run_whisper
-
 
 if __name__ == "__main__":
     stage, source, destination = sys.argv[1:]
-    {"transcribe": run_whisper, "simplify": run_llama}[stage](source, destination)
+    if stage == "transcribe":
+        from src.infrastructure.whisper import run_whisper
+
+        run_whisper(source, destination)
+    elif stage == "simplify":
+        from src.infrastructure.llama import run_llama
+
+        run_llama(source, destination)
+    else:
+        raise ValueError(f"Unknown model stage: {stage}")

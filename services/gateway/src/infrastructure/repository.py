@@ -1,0 +1,52 @@
+from common.store import database
+
+
+def check_connection():
+    with database() as cursor:
+        cursor.execute("SELECT 1")
+
+
+def list_jobs(owner):
+    with database() as cursor:
+        cursor.execute(
+            """SELECT j.id, j.filename, j.owner_id IS NULL AS shared,
+                      j.status, c.revision, j.created_at, j.error
+               FROM ingestion.job j LEFT JOIN gateway.collection_item c ON c.job_id=j.id
+               WHERE j.owner_id IS NULL OR j.owner_id=%s ORDER BY j.created_at DESC""",
+            (owner,),
+        )
+        return cursor.fetchall()
+
+
+def get_result(job_id, owner):
+    with database() as cursor:
+        cursor.execute(
+            """SELECT j.id, j.filename, j.owner_id IS NULL AS shared, j.status, j.error,
+                      t.original_text, r.simplified_text, r.highlights
+               FROM ingestion.job j
+               LEFT JOIN transcription.transcript t ON t.job_id=j.id
+               LEFT JOIN text_processing.result r ON r.job_id=j.id
+               WHERE j.id=%s AND (j.owner_id IS NULL OR j.owner_id=%s)""",
+            (job_id, owner),
+        )
+        return cursor.fetchone()
+
+
+def can_access(job_id, owner):
+    with database() as cursor:
+        cursor.execute(
+            "SELECT 1 FROM ingestion.job WHERE id=%s AND (owner_id IS NULL OR owner_id=%s)",
+            (job_id, owner),
+        )
+        return cursor.fetchone() is not None
+
+
+def update_projection(cursor, event):
+    cursor.execute(
+        """INSERT INTO gateway.collection_item(job_id, status, revision)
+           SELECT id, %s, %s FROM ingestion.job WHERE id=%s
+           ON CONFLICT (job_id) DO UPDATE SET status=excluded.status, revision=excluded.revision
+           WHERE gateway.collection_item.revision < excluded.revision""",
+        (event["status"], event["revision"], event["job_id"]),
+    )
+    return cursor.rowcount > 0

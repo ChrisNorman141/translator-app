@@ -1,11 +1,94 @@
-# Text processing
+# Text Processing
 
-The handler, llama.cpp adapter and JSON grammar live in [text_processing](text_processing/worker.py). Compose starts `python -m text_processing.worker`, which fetches from the `text_processing` queue.
+## Overview
 
-Run the [backend unit tests](../../docs/developer-training.md#choose-the-test-that-matches-the-change) for highlight offsets. The [backend smoke test](../../infra/testing/README.md) exercises the configured model and checks the persisted result.
+Consumes `transcript.ready` events and produces a plain-English rewrite. Owns `text_processing.result` and `text_processing.logs`.
 
-Consumes RabbitMQ `transcript.ready` events, calls a local LLM, and stores simplified English and validated UTF-16 highlight offsets in `text_processing.result`. The MVP uses the model's word classifications for nouns, adjectives and adverbs. An inference lock shared with transcription limits memory pressure.
+## Key features
 
-Provision the [local runtime](../../infra/models/README.md) and set `SIMPLIFICATION_COMMAND` if replacing the included adapter. Run with `docker compose up -d text-processing` from the repository root. Verify a job reaches Complete and that the app displays the original and simplified text with inline colours.
+- Calls a local language model using a JSON grammar.
+- Derives UTF-16 highlight offsets for nouns, adjectives and adverbs.
+- Persists the result and marks the job complete in one transaction.
 
-The included adapter removes the trailing `[end of text]` console marker emitted by some llama.cpp builds before the worker parses the JSON. Custom commands should write JSON directly to the output file.
+## Architecture
+
+The container starts `python -m src.entrypoints.worker`. See the [service architecture](docs/architecture.md) for dependencies and data flow.
+
+## Technology stack
+
+Python 3.11, llama.cpp, PostgreSQL and RabbitMQ.
+
+## Repository structure
+
+| Path | Contents |
+| --- | --- |
+| `docs/` | Component architecture and runtime behavior |
+| `build/` | Docker Compose service definition |
+| `src/entrypoints/` | HTTP routes or message handlers |
+| `src/application/` | Service workflows |
+| `src/infrastructure/` | SQL and external adapters |
+| `tests/unit/` | Isolated unit tests |
+| `tests/integration/` | Tests using real infrastructure dependencies |
+
+## Prerequisites
+
+Use Docker with Compose and Linux containers. Configure the [root environment](../../README.md#local-full-stack-development-on-windows). The test harness also needs PowerShell. For real inference, provision the [compatible model runtime](../../infra/models/README.md).
+
+## Getting started
+
+From the repository root, start the service and its required local dependencies.
+
+```powershell
+docker compose up -d --build text-processing
+```
+
+Verify a processed job reaches Complete and the Flutter app displays the transcript, rewrite and inline highlights. Inspect logs for `stage_completed` or `stage_failed`.
+
+## Configuration
+
+`SIMPLIFICATION_COMMAND` is a JSON argument array using `{prompt}` and `{output}` placeholders. The default calls the included llama.cpp adapter. Set `MODEL_TIMEOUT_SECONDS` to override the 300-second default. Compose derives `DATABASE_URL` and `RABBITMQ_URL`.
+
+## Development
+
+Keep entry-point handling, application workflows and persistence in their respective source directories. Rebuild with `docker compose up -d --build text-processing` after a code change.
+
+### Logging
+
+Use `docker compose logs -f text-processing` for container logs. Structured application events include the service, severity, event and job ID where available. PostgreSQL retains the service’s job audit records. Avoid including credentials or recording content in application log events.
+
+## Testing
+
+From the repository root in PowerShell:
+
+```powershell
+./tests/run-backend.ps1 -Suite Unit -Service text-processing
+./tests/run-backend.ps1 -Suite Integration -Service text-processing
+```
+
+Unit tests cover UTF-16 offsets using model output with a supplementary Unicode character. Integration tests load a seeded transcript, run a substitute model, and verify the persisted rewrite, highlights and status against PostgreSQL. See the [repository test guide](../../tests/README.md) for the full pipeline.
+
+## Build
+
+Run `docker compose build text-processing` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../Dockerfile) packages the service source and shared runtime.
+
+## Deployment
+
+Run `docker compose up -d --build --wait text-processing` from the configured deployment checkout to deploy this service and its infrastructure dependencies. Use [the root stack deployment](../../README.md#run-on-the-nano) for the complete pipeline. Check `docker compose ps text-processing` and the service logs after deployment.
+
+## Contributing
+
+Follow the [repository working agreements](../../AGENTS.md). Run unit and integration tests for changes here and the repository smoke test for changes that affect handoffs. Update the component docs alongside the change.
+
+## Documentation
+
+- [Service architecture](docs/architecture.md)
+- [Backend contracts and job lifecycle](../../docs/software-architecture.md)
+- [Repository test guide](../../tests/README.md)
+
+## Known issues / roadmap
+
+Highlight categories depend on the configured model. Text processing and transcription share one inference slot on the Nano. See the [product requirements](../../docs/product-requirements-document.md) for project scope.
+
+## Licence
+
+The repository has no licence file. Third-party dependencies and model assets retain their respective licences.

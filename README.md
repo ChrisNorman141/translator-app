@@ -13,6 +13,9 @@ Transcribe English WAV files on a 4 GB NVIDIA Nano, rewrite the text in plain En
 - [Stakeholder slide deck](docs/stakeholder-presentation.html)
 - [Docker startup troubleshooting on Windows](docs/windows-docker-startup.md)
 - [Developer training, VS Code profiles and test commands](docs/developer-training.md)
+- [Repository test runner and full pipeline smoke test](tests/README.md)
+
+Each backend service has its own `docs/`, `build/`, `src/` and `tests/` directories. The root [Docker Compose file](compose.yaml) combines the four service definitions with PostgreSQL and RabbitMQ.
 
 ## Prerequisites
 
@@ -40,6 +43,10 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
 The first build can take several minutes. Continue when the health check returns `status: ok`. Open the Flutter app and enter `http://127.0.0.1:8000` and the token value from `APP_TOKENS`. You can sign in and browse collections before provisioning models. WAV processing requires the model runtime.
+
+## Test the backend
+
+Run `./tests/run-backend.ps1` in PowerShell from the repository root. The runner builds a disposable Docker Compose project and runs service unit tests, service integration tests and the full backend pipeline smoke test. It uses model fixtures, so it can run without model weights. The [test guide](tests/README.md) covers running a single service, testing with real models, and where Flutter tests fit.
 
 ## Run on the Nano
 

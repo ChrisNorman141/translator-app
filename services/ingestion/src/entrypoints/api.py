@@ -1,3 +1,4 @@
+import logging
 import os
 import tempfile
 import threading
@@ -8,10 +9,11 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 
 from common.messaging import dispatch
+from common.operational_log import event
 from common.store import AUDIO
-from ingestion import recordings
-from ingestion.auth import require_internal_key
-from ingestion.ftp import poll
+from src.application import recordings
+from src.entrypoints.auth import require_internal_key
+from src.entrypoints.ftp import poll
 
 app = FastAPI()
 
@@ -43,7 +45,7 @@ def repeat(task, interval):
         try:
             task()
         except Exception as error:
-            print(f"{task.__name__}: {type(error).__name__}", flush=True)
+            event("ingestion", "task_retry", level=logging.WARNING, task=task.__name__, error=type(error).__name__)
         time.sleep(interval)
 
 

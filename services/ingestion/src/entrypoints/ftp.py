@@ -1,11 +1,13 @@
 import ftplib
+import logging
 import os
 import tempfile
 from pathlib import Path
 
+from common.operational_log import event
 from common.store import AUDIO, database, log
-from ingestion.recordings import register
-from ingestion.repository import ftp_filename_claimed
+from src.application.recordings import register
+from src.infrastructure.repository import ftp_filename_claimed
 
 
 def poll():
@@ -28,3 +30,4 @@ def poll():
             except (ftplib.error_perm, ValueError) as error:
                 with database() as cursor:
                     log(cursor, "ingestion", f"FTP WAV skipped: {type(error).__name__}")
+                event("ingestion", "ftp_wav_skipped", level=logging.WARNING, error=type(error).__name__)

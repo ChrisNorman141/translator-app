@@ -1,0 +1,25 @@
+services:
+  gateway:
+    ports: !override ["127.0.0.1::8000"]
+    environment:
+      APP_TOKENS: '{"pipeline-test":"local-pipeline-test-token-00001"}'
+      API_TLS_CERT: ""
+      API_TLS_KEY: ""
+    volumes: !override
+      - audio:/audio:ro
+      - ./tests/support:/test-support:ro
+  ingestion:
+    environment:
+      FTP_HOST: ""
+  transcription:
+    environment:
+      TRANSCRIPTION_COMMAND: '["python","/test-support/fixtures.py","transcribe","{audio}","{output}"]'
+    volumes: !override
+      - audio:/audio
+      - ./tests/support:/test-support:ro
+  text-processing:
+    environment:
+      SIMPLIFICATION_COMMAND: '["python","/test-support/fixtures.py","simplify","{prompt}","{output}"]'
+    volumes: !override
+      - audio:/audio
+      - ./tests/support:/test-support:ro

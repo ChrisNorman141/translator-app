@@ -5,10 +5,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY common/ common/
-COPY gateway/ gateway/
-COPY ingestion/ ingestion/
-COPY transcription/ transcription/
-COPY text-processing/text_processing/ text_processing/
+ARG SERVICE
+COPY ${SERVICE}/src/ ./src/
 COPY model_runner.py .
 RUN useradd --uid 10001 translator && mkdir /audio && chown translator /audio
 USER translator

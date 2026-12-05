@@ -1,9 +1,11 @@
 import json
+import logging
 import os
 import time
 
 import pika
 
+from common.operational_log import event
 from common.store import database
 
 ROUTES = {
@@ -56,7 +58,7 @@ def consume(queue, handler):
                 handler(json.loads(body))
                 channel.basic_ack(delivery.delivery_tag)
         except Exception as error:
-            print(f"{queue}: {type(error).__name__}", flush=True)
+            event(queue.replace("_", "-"), "consumer_retry", level=logging.WARNING, error=type(error).__name__)
             time.sleep(2)
         finally:
             if connection is not None and connection.is_open:

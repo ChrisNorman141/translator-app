@@ -7,6 +7,7 @@
 - Give every app, service, and infrastructure container its own `README.md`. Describe its responsibility, owner of its data, dependencies, configuration, local run and verification steps, and operational behaviour where applicable. Document externally sourced containers such as RabbitMQ and PostgreSQL alongside their configuration.
 - Document every change in the same commit as the implementation or configuration it affects. Update the nearest component README or linked documentation, and update the high-level docs when system behaviour, deployment, or component boundaries change.
 - Use Mermaid for architecture and workflow diagrams. Create or update the relevant Mermaid diagrams when a change affects device placement, dependencies, message flow, job lifecycle, or data relationships.
+- Give each backend service a `docs/` directory, a Compose definition under `build/`, layers directly under `src/`, independent suites under `tests/unit/` and `tests/integration/`, and a component README. Keep cross-service tests and the full pipeline smoke test in the root `tests/` directory.
 
 ## Naming conventions
 

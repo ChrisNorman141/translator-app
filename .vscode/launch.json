@@ -29,11 +29,19 @@
       "type": "debugpy",
       "request": "launch",
       "module": "unittest",
-      "args": ["discover", "-s", "${workspaceFolder}/services/tests", "-v"],
-      "cwd": "${workspaceFolder}/services",
-      "env": { "PYTHONPATH": "${workspaceFolder}/services:${workspaceFolder}/services/text-processing" },
+      "args": ["discover", "-s", "tests/unit", "-v"],
+      "cwd": "${workspaceFolder}/services/${input:backendService}",
+      "env": { "PYTHONPATH": "${workspaceFolder}/services" },
       "console": "integratedTerminal",
       "justMyCode": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "backendService",
+      "type": "pickString",
+      "description": "Backend service to debug",
+      "options": ["gateway", "ingestion", "transcription", "text-processing"]
     }
   ]
 }

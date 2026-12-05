@@ -1,0 +1,19 @@
+services:
+  gateway:
+    build:
+      context: ../..
+      args:
+        SERVICE: gateway
+    command: [python, -m, src.entrypoints.main]
+    environment:
+      RABBITMQ_URL: amqp://translator:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+      DATABASE_URL: postgresql://gateway_app:${GATEWAY_DB_PASSWORD}@postgresql/translator
+      INGESTION_KEY: ${INGESTION_KEY:?Set INGESTION_KEY}
+      APP_TOKENS: ${APP_TOKENS:?Set APP_TOKENS}
+      API_TLS_CERT: ${API_TLS_CERT:-}
+      API_TLS_KEY: ${API_TLS_KEY:-}
+    volumes:
+      - ../../../infra/gateway/runtime:/tls:ro
+      - audio:/audio:ro
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:8000:8000"

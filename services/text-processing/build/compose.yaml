@@ -1,0 +1,15 @@
+services:
+  text-processing:
+    build:
+      context: ../..
+      args:
+        SERVICE: text-processing
+    command: [python, -m, src.entrypoints.worker]
+    environment:
+      RABBITMQ_URL: amqp://translator:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+      DATABASE_URL: postgresql://text_processing_app:${TEXT_PROCESSING_DB_PASSWORD}@postgresql/translator
+      SIMPLIFICATION_COMMAND: ${SIMPLIFICATION_COMMAND}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-300}
+    volumes:
+      - audio:/audio
+      - ../../../infra/models/runtime:/models:ro

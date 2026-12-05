@@ -1,0 +1,15 @@
+services:
+  transcription:
+    build:
+      context: ../..
+      args:
+        SERVICE: transcription
+    command: [python, -m, src.entrypoints.worker]
+    environment:
+      RABBITMQ_URL: amqp://translator:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+      DATABASE_URL: postgresql://transcription_app:${TRANSCRIPTION_DB_PASSWORD}@postgresql/translator
+      TRANSCRIPTION_COMMAND: ${TRANSCRIPTION_COMMAND}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-300}
+    volumes:
+      - audio:/audio
+      - ../../../infra/models/runtime:/models:ro
