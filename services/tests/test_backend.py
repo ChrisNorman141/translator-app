@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 from fastapi.testclient import TestClient
 
 from gateway import api as gateway
-from ingestion import api as ingestion
+from ingestion import api as ingestion, recordings
 from text_processing import worker as text_processing
 from transcription import worker as transcription
 
@@ -61,6 +61,17 @@ class GatewayTests(unittest.TestCase):
 
 
 class IngestionTests(unittest.TestCase):
+    def test_mutations_require_the_internal_key(self):
+        client = TestClient(ingestion.app)
+        upload_url = "/jobs?filename=sample.wav&owner=alice"
+        delete_url = "/jobs/48df7e77-0a58-4c48-a245-f175a840b645?owner=alice"
+        with patch.dict("os.environ", {"INGESTION_KEY": "test-ingestion-key"}):
+            for send, url in ((client.post, upload_url), (client.delete, delete_url)):
+                with self.subTest(url=url):
+                    self.assertEqual(send(url).status_code, 422)
+                    rejected = send(url, headers={"X-Internal-Key": "wrong-key"})
+                    self.assertEqual(rejected.status_code, 403)
+
     def test_valid_wave_is_registered_and_queued(self):
         with tempfile.TemporaryDirectory() as directory:
             audio = Path(directory)
@@ -68,13 +79,13 @@ class IngestionTests(unittest.TestCase):
             header = b"RIFF\x00\x00\x00\x00WAVE"
             staged.write_bytes(header)
             with (
-                patch.object(ingestion, "AUDIO", audio),
-                patch.object(ingestion, "database") as database,
-                patch.object(ingestion, "emit") as emit,
+                patch.object(recordings, "AUDIO", audio),
+                patch.object(recordings, "database") as database,
+                patch.object(recordings, "emit") as emit,
             ):
                 cursor = database.return_value.__enter__.return_value
                 cursor.fetchone.return_value = {"id": "registered"}
-                job_id = ingestion.register(staged, "sample.wav", "alice")
+                job_id = recordings.register(staged, "sample.wav", "alice")
 
             self.assertEqual((audio / f"{job_id}.wav").read_bytes(), header)
             self.assertFalse(staged.exists())
@@ -85,9 +96,9 @@ class IngestionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             staged = Path(directory) / "upload.wav"
             staged.write_bytes(b"not a wave")
-            with patch.object(ingestion, "database") as database:
+            with patch.object(recordings, "database") as database:
                 with self.assertRaisesRegex(ValueError, "valid WAV"):
-                    ingestion.register(staged, "sample.wav", "alice")
+                    recordings.register(staged, "sample.wav", "alice")
                 database.assert_not_called()
 
 

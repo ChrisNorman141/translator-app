@@ -1,0 +1,38 @@
+import shutil
+import uuid
+
+from common.store import AUDIO, database, emit, log
+from ingestion import repository
+
+
+def check_wav(path):
+    with path.open("rb") as audio:
+        header = audio.read(12)
+    if len(header) != 12 or header[:4] not in (b"RIFF", b"RF64") or header[8:] != b"WAVE":
+        raise ValueError("Choose a valid WAV file")
+
+
+def register(path, filename, owner):
+    check_wav(path)
+    job_id = str(uuid.uuid4())
+    target = AUDIO / f"{job_id}.wav"
+    try:
+        with database() as cursor:
+            if not repository.claim_job(cursor, job_id, filename, owner):
+                return None
+            shutil.move(path, target)
+            log(cursor, "ingestion", "WAV stored", job_id)
+            emit(cursor, job_id, "job.status", status="queued")
+            emit(cursor, job_id, "audio.ready")
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    return job_id
+
+
+def delete_recording(job_id, owner):
+    with database() as cursor:
+        if not repository.delete_job(cursor, str(job_id), owner):
+            return False
+    (AUDIO / f"{job_id}.wav").unlink(missing_ok=True)
+    return True
