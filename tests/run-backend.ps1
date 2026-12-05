@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Unit', 'Integration', 'Smoke', 'All')]
+    [ValidateSet('Unit', 'Migration', 'Integration', 'Smoke', 'All')]
     [string]$Suite = 'All',
 
     [ValidateSet('gateway', 'ingestion', 'transcription', 'text-processing')]
@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if ($Service -and $Suite -eq 'Smoke') { throw 'The smoke suite runs all services.' }
+if ($Service -and $Suite -in 'Smoke', 'Migration') { throw 'This suite is repository-wide.' }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $project = "translator-test-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
@@ -26,7 +26,7 @@ $stackStarted = $false
 $originalToken = $env:TRANSLATOR_TEST_TOKEN
 Push-Location $root
 try {
-    Invoke-TestCompose build @services
+    if ($Suite -ne 'Migration') { Invoke-TestCompose build @services }
 
     if ($Suite -in 'Unit', 'All') {
         foreach ($name in $services) {
@@ -36,9 +36,19 @@ try {
         }
     }
 
-    if ($Suite -in 'Integration', 'All') {
+    if ($Suite -in 'Migration', 'Integration', 'All') {
         $stackStarted = $true
         Invoke-TestCompose up -d --wait --wait-timeout 120 postgresql
+        Invoke-TestCompose run --no-deps --rm -T database-migrations
+    }
+
+    if ($Suite -eq 'Migration' -or ($Suite -eq 'All' -and -not $Service)) {
+        Write-Host 'Checking database migrations'
+        Invoke-TestCompose run --no-deps --rm -T --volume "${root}/tests/support:/test-support:ro" `
+            --entrypoint /bin/sh database-migrations /test-support/check-migrations.sh
+    }
+
+    if ($Suite -in 'Integration', 'All') {
         $password = if ($env:POSTGRES_PASSWORD) { $env:POSTGRES_PASSWORD } else { 'test_postgres' }
         $databaseUrl = "postgresql://translator:$([uri]::EscapeDataString($password))@postgresql/translator"
         foreach ($name in $services) {

@@ -3,6 +3,8 @@ x-backend: &backend
   depends_on:
     postgresql:
       condition: service_healthy
+    database-migrations:
+      condition: service_completed_successfully
     rabbitmq:
       condition: service_healthy
 
@@ -14,19 +16,31 @@ services:
       POSTGRES_USER: translator
       POSTGRES_DB: translator
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
-      INGESTION_DB_PASSWORD: ${INGESTION_DB_PASSWORD:?Set INGESTION_DB_PASSWORD}
-      TRANSCRIPTION_DB_PASSWORD: ${TRANSCRIPTION_DB_PASSWORD:?Set TRANSCRIPTION_DB_PASSWORD}
-      TEXT_PROCESSING_DB_PASSWORD: ${TEXT_PROCESSING_DB_PASSWORD:?Set TEXT_PROCESSING_DB_PASSWORD}
-      GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?Set GATEWAY_DB_PASSWORD}
     volumes:
       - database:/var/lib/postgresql/data
-      - ./infra/postgresql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./infra/postgresql/02-roles.sh:/docker-entrypoint-initdb.d/02-roles.sh:ro
     healthcheck:
       test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U translator -d translator]
       interval: 5s
       timeout: 3s
       retries: 15
+  database-migrations:
+    image: postgres:16-bookworm
+    entrypoint: ["/bin/sh", "/migration/migrate.sh"]
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    environment:
+      PGHOST: postgresql
+      PGDATABASE: translator
+      PGUSER: translator
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      INGESTION_DB_PASSWORD: ${INGESTION_DB_PASSWORD:?Set INGESTION_DB_PASSWORD}
+      TRANSCRIPTION_DB_PASSWORD: ${TRANSCRIPTION_DB_PASSWORD:?Set TRANSCRIPTION_DB_PASSWORD}
+      TEXT_PROCESSING_DB_PASSWORD: ${TEXT_PROCESSING_DB_PASSWORD:?Set TEXT_PROCESSING_DB_PASSWORD}
+      GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?Set GATEWAY_DB_PASSWORD}
+    volumes:
+      - ./infra/postgresql/migrate.sh:/migration/migrate.sh:ro
+      - ./infra/postgresql/migrations:/migration/migrations:ro
   rabbitmq:
     image: rabbitmq:4
     restart: unless-stopped

@@ -16,6 +16,7 @@ flowchart LR
       Ingest["Ingestion"]
       Broker["RabbitMQ"]
       DB["PostgreSQL"]
+      Migrations["One-shot database migrations"]
       Audio["Managed WAV volume"]
       Workers["Transcription and text-processing workers"]
       Models["Local model binaries and weights"]
@@ -29,6 +30,10 @@ flowchart LR
       Workers --> DB
       Ingest --> DB
       API --> DB
+      DB -->|"Accepts TCP connections"| Migrations
+      Migrations -->|"Startup gate"| API
+      Migrations -->|"Startup gate"| Ingest
+      Migrations -->|"Startup gate"| Workers
       Models --> Workers
     end
     App -->|"HTTPS · bearer token"| API
@@ -36,6 +41,8 @@ flowchart LR
 ```
 
 Docker Compose runs the gateway, ingestion, two workers, RabbitMQ and PostgreSQL on the backend host. The same topology supports same-machine Windows development through Docker Desktop with Linux containers. Remote clients require a reachable gateway address and trusted TLS. The app permits plain HTTP for loopback development.
+
+The backend containers started by Compose wait for [versioned PostgreSQL migrations](../infra/postgresql/README.md) to finish successfully.
 
 ## External interfaces and ownership
 

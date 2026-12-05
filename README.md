@@ -46,12 +46,12 @@ The first build can take several minutes. Continue when the health check returns
 
 ## Test the backend
 
-Run `./tests/run-backend.ps1` in PowerShell from the repository root. The runner builds a disposable Docker Compose project and runs service unit tests, service integration tests and the full backend pipeline smoke test. It uses model fixtures, so it can run without model weights. The [test guide](tests/README.md) covers running a single service, testing with real models, and where Flutter tests fit.
+Run `./tests/run-backend.ps1` in PowerShell from the repository root. The runner builds a disposable Docker Compose project and runs unit tests, database migration checks, service integration tests and the full backend pipeline smoke test. It uses model fixtures, so it can run without model weights. [Repository test guide](tests/README.md)
 
 ## Run on the Nano
 
 1. On the Nano, install Docker with Compose and provision the [local model runtime](infra/models/README.md). Prepare `.env` with deployment-specific credentials as described above.
-2. From the repository root, run `docker compose config --quiet`, `docker compose build`, and `docker compose up -d --wait --wait-timeout 120`. Verify the [gateway health endpoint](services/gateway/README.md). Enable FTP only after verifying the producer's completion signal.
+2. From the repository root, run `docker compose config --quiet`, `docker compose build`, and `docker compose up -d --wait --wait-timeout 120`. For existing deployments, run the [database upgrade procedure](infra/postgresql/README.md#apply-migrations) before starting the updated backend. Verify the [gateway health endpoint](services/gateway/README.md). Enable FTP only after verifying the producer's completion signal.
 3. For a different client device, configure the [gateway TLS certificate and bind address](services/gateway/README.md). Open the [Flutter app](apps/audio-translator/README.md), enter the Nano API origin, and sign in with a configured token. Use **Choose WAV** or open **Shared FTP** to view imported jobs.
 
 For local development, use the [Visual Studio Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) to start the Flutter frontend by itself or with the local Docker backend.
