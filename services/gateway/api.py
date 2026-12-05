@@ -8,8 +8,8 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from messaging import consume
-from store import database, log
+from common.messaging import consume
+from common.store import database, log
 
 app = FastAPI()
 bearer = HTTPBearer(auto_error=False)

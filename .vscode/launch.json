@@ -30,7 +30,8 @@
       "request": "launch",
       "module": "unittest",
       "args": ["discover", "-s", "${workspaceFolder}/services/tests", "-v"],
-      "cwd": "${workspaceFolder}/services/common",
+      "cwd": "${workspaceFolder}/services",
+      "env": { "PYTHONPATH": "${workspaceFolder}/services:${workspaceFolder}/services/text-processing" },
       "console": "integratedTerminal",
       "justMyCode": true
     }

@@ -9,8 +9,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 
-from messaging import dispatch
-from store import AUDIO, database, emit, log
+from common.messaging import dispatch
+from common.store import AUDIO, database, emit, log
 
 app = FastAPI()
 

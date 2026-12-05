@@ -4,7 +4,7 @@ import time
 
 import pika
 
-from store import database
+from common.store import database
 
 ROUTES = {
     "transcription": "audio.ready",

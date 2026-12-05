@@ -7,9 +7,10 @@ from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
-import gateway
-import ingestion
-import worker
+from gateway import api as gateway
+from ingestion import api as ingestion
+from text_processing import worker as text_processing
+from transcription import worker as transcription
 
 
 class GatewayTests(unittest.TestCase):
@@ -70,10 +71,10 @@ class TranscriptionTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             with (
-                patch.object(worker.subprocess, "run") as ffmpeg,
-                patch.object(worker, "run_model", side_effect=write_transcript),
+                patch.object(transcription.subprocess, "run") as ffmpeg,
+                patch.object(transcription, "run_model", side_effect=write_transcript),
             ):
-                transcript = worker.transcribe("test-job", Path(directory))
+                transcript = transcription.transcribe("test-job", Path(directory))
 
         self.assertEqual(transcript, ("The cat sleeps.",))
         command = ffmpeg.call_args.args[0]
@@ -98,10 +99,10 @@ class TextProcessingTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             with (
-                patch.object(worker, "database", transcript_database),
-                patch.object(worker, "run_model", side_effect=write_result),
+                patch.object(text_processing, "database", transcript_database),
+                patch.object(text_processing, "run_model", side_effect=write_result),
             ):
-                text, highlights = worker.simplify("test-job", Path(directory))
+                text, highlights = text_processing.simplify("test-job", Path(directory))
 
         self.assertEqual(text, "🐈 Cat sleeps.")
         self.assertEqual(highlights.adapted, [{"start": 3, "end": 6, "kind": "nouns"}])

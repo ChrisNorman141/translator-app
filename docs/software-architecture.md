@@ -25,10 +25,12 @@ flowchart TD
 | Owner | Implementation and stored data |
 | --- | --- |
 | Flutter app | [SessionView](../apps/audio-translator/lib/main.dart) validates the origin and tests the token through the list call. [Recordings](../apps/audio-translator/lib/recordings.dart) holds transient selection, collection and action state. [Dart Gateway](../apps/audio-translator/lib/gateway.dart) owns the HTTP client. |
-| Gateway | [FastAPI gateway](../services/common/gateway.py) checks tokens, proxies mutations and serves SQL reads. `gateway.collection_item` stores projected status and the latest applied revision. The list reads canonical status from ingestion and left joins the projected revision. |
-| Ingestion | [Ingestion](../services/common/ingestion.py) owns `ingestion.job`, `ingestion.outbox` and the WAV copy at `/audio/<job_id>.wav`. A missing owner ID denotes a shared FTP job. |
-| Transcription | The [worker](../services/common/worker.py) normalizes audio to mono 16 kHz PCM via FFmpeg, then persists English text in `transcription.transcript`. |
-| Text processing | The same worker entry point uses a different queue and model command. It persists a plain-English rewrite and highlight spans in `text_processing.result`. The [model adapter](../services/common/model_runner.py) invokes local binaries and uses a grammar for the rewrite JSON. |
+| Gateway | [FastAPI gateway](../services/gateway/api.py) checks tokens, proxies mutations and serves SQL reads. `gateway.collection_item` stores projected status and the latest applied revision. The list reads canonical status from ingestion and left joins the projected revision. |
+| Ingestion | [Ingestion](../services/ingestion/api.py) owns `ingestion.job`, `ingestion.outbox` and the WAV copy at `/audio/<job_id>.wav`. A missing owner ID denotes a shared FTP job. |
+| Transcription | The [transcription worker](../services/transcription/worker.py) normalizes audio to mono 16 kHz PCM via FFmpeg, invokes whisper.cpp, then persists English text in `transcription.transcript`. |
+| Text processing | The [text-processing worker](../services/text-processing/text_processing/worker.py) invokes llama.cpp with a JSON grammar and persists a plain-English rewrite and highlight spans in `text_processing.result`. |
+
+Each service has its own entry point. Both model stages use the [shared worker runner](../services/common/worker.py) for stage checks, the inference lock and transaction boundaries. The [model CLI](../services/model_runner.py) forwards existing configured commands to the service-specific adapters.
 
 ## HTTP contracts
 
@@ -49,6 +51,8 @@ For upload and delete, the gateway calls ingestion over internal HTTP with `X-In
 ## Events and stage handoffs
 
 The [messaging module](../services/common/messaging.py) uses durable queues on the direct `translator` exchange. Each JSON message carries `job_id` and `revision` (the outbox row ID). Workers load audio or text by job reference.
+
+See the [developer training guide](developer-training.md#how-audio-translator-uses-rabbitmq) for the full broker flow and inspection commands.
 
 | Routing key | Produced when | Consumer and effect |
 | --- | --- | --- |

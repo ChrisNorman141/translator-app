@@ -1,5 +1,7 @@
 # Text processing
 
+The handler, llama.cpp adapter and JSON grammar live in [text_processing](text_processing/worker.py). Compose starts `python -m text_processing.worker`, which fetches from the `text_processing` queue.
+
 Run the [backend unit tests](../../docs/developer-training.md#choose-the-test-that-matches-the-change) for highlight offsets. The [backend smoke test](../../infra/testing/README.md) exercises the configured model and checks the persisted result.
 
 Consumes RabbitMQ `transcript.ready` events, calls a local LLM, and stores simplified English and validated UTF-16 highlight offsets in `text_processing.result`. The MVP uses the model's word classifications for nouns, adjectives and adverbs. An inference lock shared with transcription limits memory pressure.

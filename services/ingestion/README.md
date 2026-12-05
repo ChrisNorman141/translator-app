@@ -1,5 +1,7 @@
 # Ingestion
 
+The upload API, FTP poller and outbox dispatcher startup live in [api.py](api.py). Compose serves `ingestion.api:app` with Uvicorn.
+
 Run the [backend unit tests](../../docs/developer-training.md#choose-the-test-that-matches-the-change) for WAV validation and registration. Use the [backend smoke test](../../infra/testing/README.md) for the deployed upload path, and the FTP check below for the external producer path.
 
 Owns WAV storage, job status, FTP filename claims and the outbox in the `ingestion` PostgreSQL schema. The internal API receives uploads and deletes from the gateway. Postgres cascades a job deletion through application records, while ingestion removes its Nano WAV copy. The external FTP file stays in place.

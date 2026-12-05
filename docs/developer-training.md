@@ -27,6 +27,78 @@ An **image** packages code and dependencies. A **container** is a running instan
 
 Containers address each other by service name on a Compose network. The gateway is the sole backend port published on the host. Named volumes keep the database, broker data and managed WAVs across container restarts. The workers share the WAV volume and inference lock. Model binaries and weights are mounted read-only and must be compatible with the target architecture. Gateway TLS files are also mounted read-only. Removing volumes deletes persisted local data.
 
+Each Python service starts from its own directory under `services/`. Begin there when changing service behaviour. The services share RabbitMQ transport, database access and worker execution in `services/common/`. Docker builds the same backend image for all four services and Compose selects a different entry point for each.
+
+## How RabbitMQ delivers a message
+
+A **publisher** sends a message to an exchange with a routing key. A **binding** connects an exchange to a queue. A direct exchange routes the message to each queue whose binding key exactly matches the routing key. A **consumer** retrieves a message from the queue and runs the application handler. The queue can hold messages while the consumer is busy or unavailable. [RabbitMQ direct exchange tutorial](https://www.rabbitmq.com/tutorials/tutorial-four-python)
+
+```mermaid
+sequenceDiagram
+    participant P as Publisher
+    participant B as RabbitMQ direct exchange
+    participant Q as RabbitMQ queue
+    participant C as Consumer
+    P->>B: Publish with routing key
+    B->>Q: Route using the matching binding key
+    B-->>P: Publisher confirm
+    C->>Q: Request next message
+    Q-->>C: Deliver message
+    C->>C: Run handler and save outcome
+    C-->>Q: Acknowledge delivery
+```
+
+A publisher confirm tells the publisher that RabbitMQ accepted the publish. A consumer acknowledgement tells RabbitMQ that the handler finished and the delivery can be removed. A delivery left unacknowledged when its connection closes can be delivered again. Application handlers therefore need to tolerate duplicates. [RabbitMQ confirms and acknowledgements](https://www.rabbitmq.com/docs/confirms)
+
+## How Audio Translator uses RabbitMQ
+
+```mermaid
+flowchart LR
+    Flutter["Flutter app"] -->|"HTTPS upload"| API["Gateway API"]
+    API -->|"Internal HTTP"| Ingest["Ingestion"]
+    FTP["External FTP source"] -->|"Ready WAV"| Ingest
+    Ingest -->|"Register WAV and enqueue events"| DB[("PostgreSQL job data and outbox")]
+    DB -->|"Pending event rows"| Dispatch["Ingestion outbox dispatcher"]
+    Dispatch -->|"Publish by routing key"| Exchange
+    subgraph Broker["RabbitMQ"]
+      Exchange["translator direct exchange"]
+      Exchange -->|"audio.ready"| Q1["transcription queue"]
+      Exchange -->|"transcript.ready"| Q2["text_processing queue"]
+      Exchange -->|"job.status"| Q3["gateway queue"]
+    end
+    Q1 --> Transcribe["Transcription worker"]
+    Q2 --> Rewrite["Text-processing worker"]
+    Q3 --> Project["Gateway status handler"]
+    Transcribe -->|"Save transcript and enqueue next events"| DB
+    Rewrite -->|"Save result and enqueue status"| DB
+    Project -->|"Save collection revision"| DB
+    Flutter -->|"Poll HTTP for status and detail"| API
+    API -->|"Read saved jobs and results"| DB
+```
+
+Ingestion and the workers write state changes and their outgoing events in the same database transaction. The ingestion dispatcher reads that outbox and publishes persistent JSON messages. It clears outbox rows after confirmed publication. Messages carry a job ID and outbox revision, with a status field on `job.status`. Workers look up audio or text using the job ID. The handler commits its work before acknowledgement. If an interrupted publish or delivery causes a duplicate, workers check the current job stage and the gateway applies only newer revisions.
+
+The shared [messaging module](../services/common/messaging.py) uses Pika's `basic_get` to poll each queue. Flutter polls the HTTP API. The API reads canonical status from PostgreSQL and includes the revision stored by the gateway's RabbitMQ handler.
+
+### Inspect the broker and verify a handoff
+
+Run these from the repository root while the local test stack is up.
+
+```powershell
+docker compose exec -T rabbitmq rabbitmq-diagnostics -q ping
+docker compose exec -T rabbitmq rabbitmqctl list_bindings source_name destination_name routing_key
+docker compose exec -T rabbitmq rabbitmqctl list_queues name messages_ready messages_unacknowledged
+docker compose exec -T rabbitmq rabbitmqctl list_connections name user state
+docker compose logs --tail 80 -f rabbitmq ingestion transcription text-processing gateway
+```
+
+- **Ping and bindings.** Ping checks node reachability. Look for the three routes from the `translator` exchange shown above. RabbitMQ also lists default-exchange bindings.
+- **Queue depth.** `messages_ready` counts deliveries waiting to be fetched. A growing count suggests that the relevant handler is slower than incoming work or has stopped fetching. `messages_unacknowledged` counts deliveries that have been fetched and are awaiting acknowledgement. A worker can hold one while running inference or waiting for the shared inference lock. These are snapshots, so an idle system can show zeros across all queues.
+- **Connections and logs.** Long-running workers and the gateway keep connections open. The outbox dispatcher connects for each dispatch pass. Because the services fetch with `basic_get`, `list_consumers` can be empty even when they are processing work.
+- **End-to-end evidence.** Run the [smoke test](../infra/testing/README.md) with a test WAV. A completed result for that new job proves both stage handoffs ran. A non-null collection revision proves the gateway handled at least one `job.status` event for that job. Use the printed job ID to correlate the result with service records.
+
+See the [RabbitMQ CLI reference](https://www.rabbitmq.com/docs/man/rabbitmqctl.8) for the full command list.
+
 ## Choose the test that matches the change
 
 | Scope | Fast check while developing | Production-like check on a test deployment |
@@ -38,7 +110,12 @@ Containers address each other by service name on a Compose network. The gateway 
 | Text processing | Unit tests check UTF-16 highlight offsets. | Inspect the rewrite for preserved meaning and check that highlighted words fit their categories. |
 | PostgreSQL and RabbitMQ | Use `docker compose ps` to check container health. | The health endpoint checks database access. The smoke test checks that a job moves through the workers and receives a broker-driven collection revision. |
 
-After configuring `.env`, run **Audio Translator: Run backend unit tests in Docker** via **Terminal → Run Task**. It rebuilds the image and runs tests in a temporary container without starting dependencies. In a Linux virtual environment, run `../../.venv/bin/python -m unittest discover -s ../tests -v` from `services/common`.
+After configuring `.env`, run **Audio Translator: Run backend unit tests in Docker** via **Terminal → Run Task**. It rebuilds the image and runs tests in a temporary container without starting dependencies. To run the suite without Docker from the Linux or WSL repository root:
+
+```bash
+cd services
+PYTHONPATH="$PWD:$PWD/text-processing" ../.venv/bin/python -m unittest discover -s tests -v
+```
 
 Debugging lets you pause and inspect a controlled reproduction. Production-like testing runs rebuilt containers with live database and broker connections, configured models and uninterrupted execution. Use a test deployment with test recordings and accounts. Start the stack with `docker compose up -d --build --wait`, then follow the [smoke-test runbook](../infra/testing/README.md). Run the [Nano acceptance checks](system-architecture.md#server-acceptance-evidence) for deployment or performance changes. A local smoke test exercises the pipeline. The Nano benchmark measures turnaround on target hardware.
 
