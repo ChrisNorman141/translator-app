@@ -8,6 +8,9 @@ Transcribe English WAV files on a 4 GB NVIDIA Nano, rewrite the text in plain En
 - [Gateway API](services/gateway/README.md), [ingestion](services/ingestion/README.md), [transcription](services/transcription/README.md), and [text processing](services/text-processing/README.md)
 - [PostgreSQL](infra/postgresql/README.md), [RabbitMQ](infra/rabbitmq/README.md), and [local model runtime](infra/models/README.md)
 - [Product requirements](docs/product-requirements-document.md) and [software design, ERD and wireframes](docs/software-design-specification.md)
+- [System context, deployment and interface overview](docs/system-architecture.md)
+- [Implementation architecture, contracts and state diagrams](docs/software-architecture.md)
+- [Stakeholder slide deck](docs/stakeholder-presentation.html)
 - [Docker startup troubleshooting on Windows](docs/windows-docker-startup.md)
 
 ## Prerequisites

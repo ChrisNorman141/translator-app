@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Translator | Stakeholder briefing</title>
+<style>
+  :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; background: #101e25; color: #f2f7f6; }
+  body { margin: 0; }
+  .slide { box-sizing: border-box; max-width: 1400px; min-height: calc(100svh - 70px); margin: auto; padding: clamp(24px, 5vw, 76px); }
+  .slide[hidden] { display: none; }
+  .cover { display: grid; align-content: center; }
+  .kicker { color: #83e0c8; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+  h1, h2 { margin: .25em 0 .48em; line-height: 1.07; }
+  h1 { font-size: clamp(52px, 9vw, 130px); }
+  h2 { font-size: clamp(34px, 5vw, 70px); max-width: 22ch; }
+  h3 { margin-top: 0; color: #83e0c8; }
+  p, li, td, th { font-size: clamp(17px, 2vw, 27px); line-height: 1.35; }
+  p { max-width: 65ch; }
+  a { color: #83e0c8; }
+  .muted { color: #b7cbd0; }
+  .grid, .flow { display: flex; flex-wrap: wrap; gap: 18px; margin: 28px 0; }
+  .grid > div { flex: 1 1 215px; border-top: 2px solid #58b6a0; padding: 16px 0 0; }
+  .flow { align-items: center; }
+  .flow > span { background: #233b45; padding: .55em .72em; font-size: clamp(17px, 2.1vw, 26px); }
+  .flow > b { color: #83e0c8; font-size: 24px; }
+  li + li { margin-top: .48em; }
+  table { border-collapse: collapse; }
+  th, td { padding: .45em .8em .45em 0; text-align: left; border-bottom: 1px solid #45616a; }
+  nav { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 12px; }
+  button { font: inherit; border: 1px solid #83e0c8; border-radius: 4px; padding: 8px 14px; color: inherit; background: #233b45; }
+  button:disabled { opacity: .5; }
+  @media print {
+    @page { size: landscape; margin: 10mm; }
+    :root { color-scheme: light; background: white; color: black; }
+    .slide, .slide[hidden] { display: block; padding: 12mm; min-height: 0; break-after: page; }
+    .slide:last-child { break-after: auto; }
+    .kicker, h3, a, .muted, .flow > b { color: #174c42; }
+    .flow > span { background: transparent; border: 1px solid #174c42; }
+    nav { display: none; }
+  }
+</style>
+<main>
+  <section class="slide cover">
+    <p class="kicker">Stakeholder briefing</p>
+    <h1>Audio Translator</h1>
+    <p>From recorded English speech to a transcript, a plain-English rewrite and highlighted parts of speech.</p>
+    <p class="muted">MVP architecture and server verification</p>
+  </section>
+  <section class="slide">
+    <p class="kicker">Product</p>
+    <h2>Two ways to bring audio into one collection view</h2>
+    <div class="grid">
+      <div><h3>My uploads</h3><p>Choose a WAV file in the Android or Windows app. Only the uploading account can see and delete it.</p></div>
+      <div><h3>Shared FTP</h3><p>A recording producer publishes finished WAV files. The server imports them for all signed-in accounts.</p></div>
+      <div><h3>Recording detail</h3><p>See progress, the original transcript, the rewrite and highlighted nouns, adjectives and adverbs.</p></div>
+    </div>
+  </section>
+  <section class="slide">
+    <p class="kicker">System context</p>
+    <h2>The backend host runs inference locally</h2>
+    <div class="flow" aria-label="Android or Windows connects over HTTPS to the backend. The backend retrieves audio over FTP.">
+      <span>Android or Windows</span><b aria-hidden="true">→</b><span>HTTPS gateway on Nano</span><b aria-hidden="true">→</b><span>External FTP source</span>
+    </div>
+    <div class="grid">
+      <div><h3>User device</h3><p>Flutter UI and in-process Dart HTTP gateway.</p></div>
+      <div><h3>Backend host</h3><p>Compose runs the API, ingestion, model workers, RabbitMQ and PostgreSQL. The target is a 4 GB NVIDIA Nano.</p></div>
+      <div><h3>External source</h3><p>The producer signals readiness by publishing the final WAV name. Ingestion polls and downloads eligible files.</p></div>
+    </div>
+  </section>
+  <section class="slide">
+    <p class="kicker">Software architecture</p>
+    <h2>Both WAV sources enter the same pipeline</h2>
+    <div class="flow" aria-label="Ingestion, then transcription, then text processing">
+      <span>Ingestion</span><b aria-hidden="true">→</b><span>Transcription</span><b aria-hidden="true">→</b><span>Text processing</span>
+    </div>
+    <ul>
+      <li>Ingestion registers the job and stores a managed WAV copy.</li>
+      <li>Transcription normalizes audio with FFmpeg and runs whisper.cpp.</li>
+      <li>Text processing runs llama.cpp and calculates highlight positions.</li>
+      <li>RabbitMQ carries job references. PostgreSQL stores progress and results.</li>
+    </ul>
+  </section>
+  <section class="slide">
+    <p class="kicker">Interfaces</p>
+    <h2>The gateway is the app’s API boundary</h2>
+    <table>
+      <thead><tr><th scope="col">Interface</th><th scope="col">Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td>HTTPS and bearer token</td><td>Upload, list, read and delete according to account access.</td></tr>
+        <tr><td>FTP directory and file</td><td>Retrieve ready WAVs when polling is enabled.</td></tr>
+        <tr><td>RabbitMQ events</td><td>Hand off stages and update the gateway’s status projection.</td></tr>
+        <tr><td>PostgreSQL reads</td><td>Return persisted job status and results on app refresh.</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="slide">
+    <p class="kicker">Job lifecycle</p>
+    <h2>A job can complete, fail or be deleted</h2>
+    <div class="flow" aria-label="Queued, then transcribing, then simplifying, then complete">
+      <span>Queued</span><b aria-hidden="true">→</b><span>Transcribing</span><b aria-hidden="true">→</b><span>Simplifying</span><b aria-hidden="true">→</b><span>Complete</span>
+    </div>
+    <ul>
+      <li>A processing exception in either worker stage sets the job to Failed.</li>
+      <li>Authorized deletion removes the job and its managed data at any stage.</li>
+      <li>A shared WAV still available on FTP can return as a new job after deletion.</li>
+      <li>The app refreshes every three seconds while the recordings screen is mounted.</li>
+    </ul>
+  </section>
+  <section class="slide">
+    <p class="kicker">Verification</p>
+    <h2>Server acceptance is the next milestone</h2>
+    <p>The basic solution appears to work based on initial user feedback. End-to-end server behaviour and performance on the Nano still need verification.</p>
+    <ol>
+      <li>Start Compose and verify gateway health and sign-in.</li>
+      <li>Upload a WAV and check the transcript, rewrite and highlights.</li>
+      <li>Check account isolation, reconnect, FTP readiness and re-import.</li>
+      <li>On the target Nano, measure peak memory and time from FTP readiness to display. The target is five minutes for a two-minute WAV.</li>
+    </ol>
+  </section>
+  <section class="slide">
+    <p class="kicker">Technical reference</p>
+    <h2>Architecture and deployment details</h2>
+    <ul>
+      <li><a href="system-architecture.md">System architecture</a> covers context, deployment, ownership and acceptance evidence.</li>
+      <li><a href="software-architecture.md">Software architecture</a> covers modules, HTTP and RabbitMQ contracts, and app and job state diagrams.</li>
+      <li><a href="product-requirements-document.md">Product requirements</a> defines scope and acceptance targets.</li>
+      <li><a href="../README.md#run-on-the-nano">Deployment instructions</a> cover prerequisites, configuration and startup.</li>
+    </ul>
+  </section>
+</main>
+<nav aria-label="Slide navigation">
+  <button id="previous" type="button">Previous</button>
+  <output id="position" aria-live="polite"></output>
+  <button id="next" type="button">Next</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const position = document.querySelector('#position');
+  let index = 0;
+
+  function show(requested) {
+    index = Math.max(0, Math.min(slides.length - 1, requested));
+    slides.forEach((slide, number) => { slide.hidden = number !== index; });
+    previous.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+    position.textContent = `${index + 1} / ${slides.length}`;
+    window.scrollTo(0, 0);
+  }
+
+  previous.addEventListener('click', () => show(index - 1));
+  next.addEventListener('click', () => show(index + 1));
+  document.addEventListener('keydown', (event) => {
+    const target = {
+      ArrowLeft: index - 1,
+      ArrowRight: index + 1,
+      Home: 0,
+      End: slides.length - 1,
+    }[event.key];
+    if (target === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    show(target);
+  });
+  show(0);
+</script>
+</html>

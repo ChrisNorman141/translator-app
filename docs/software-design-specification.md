@@ -1,5 +1,7 @@
 # Audio Translator — MVP design
 
+This document describes the design intent. See the [implementation architecture](software-architecture.md) for current code structure, contracts and lifecycle behaviour.
+
 Companion to [the PRD](product-requirements-document.md). The end-user device runs Flutter and an in-process Dart gateway on Android or Windows. The external source hosts FTP. The Nano runs the authenticated Python API and status relay, backend workers, RabbitMQ, PostgreSQL and local AI inference.
 
 ## Flutter patterns
