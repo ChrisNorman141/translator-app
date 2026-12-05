@@ -10,12 +10,8 @@
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "Path": "${env:LOCALAPPDATA}\\Programs\\DockerDesktop\\resources\\bin;${env:ProgramFiles}\\Docker\\Docker\\resources\\bin;${env:Path}"
-          }
-        }
+        "command": "${env:SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "args": ["-NoProfile", "-File", "${workspaceFolder}\\.vscode\\start-backend.ps1"]
       },
       "problemMatcher": []
     }
