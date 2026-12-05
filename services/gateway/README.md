@@ -1,5 +1,7 @@
 # Gateway API
 
+Run the [backend unit tests](../../docs/developer-training.md#choose-the-test-that-matches-the-change) for authentication and list handling. The [backend smoke test](../../infra/testing/README.md) exercises the live gateway and database.
+
 The Python API authenticates app accounts with provisioned bearer tokens, filters collections, forwards uploads and deletion to ingestion, and projects RabbitMQ job status in the `gateway` schema. The Flutter gateway refreshes collections over HTTP, including after disconnects. All signed-in accounts can view and delete shared FTP results. Manually uploaded jobs are visible and deletable by their owner.
 
 Configure `APP_TOKENS` as a JSON object mapping stable account IDs to distinct random tokens of at least 24 characters. Set `INGESTION_KEY` for service-to-service calls. Start the full stack using the [root README](../../README.md#local-full-stack-development-on-windows) so uploads can reach ingestion and the workers. For same-host verification in PowerShell, run `Invoke-RestMethod http://127.0.0.1:8000/health` when TLS is disabled. A response of `status: ok` verifies gateway access to PostgreSQL. The app requires HTTPS for non-loopback connections.

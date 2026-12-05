@@ -11,8 +11,36 @@
       },
       "windows": {
         "command": "${env:SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-        "args": ["-NoProfile", "-File", "${workspaceFolder}\\.vscode\\start-backend.ps1"]
+        "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\.vscode\\start-backend.ps1"]
       },
+      "problemMatcher": []
+    },
+    {
+      "label": "Audio Translator: Run Flutter tests",
+      "type": "shell",
+      "command": "flutter",
+      "args": ["test"],
+      "options": { "cwd": "${workspaceFolder}/apps/audio-translator" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Audio Translator: Run backend unit tests in Docker",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "compose", "run", "--no-deps", "--rm", "--build",
+        "--volume", "${workspaceFolder}/services/tests:/tests:ro",
+        "gateway", "python", "-m", "unittest", "discover", "-s", "/tests", "-v"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Audio Translator: Follow backend logs",
+      "type": "process",
+      "command": "docker",
+      "args": ["compose", "logs", "--tail", "80", "--follow", "gateway", "ingestion", "transcription", "text-processing"],
+      "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     }
   ]

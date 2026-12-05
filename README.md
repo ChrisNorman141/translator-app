@@ -12,6 +12,7 @@ Transcribe English WAV files on a 4 GB NVIDIA Nano, rewrite the text in plain En
 - [Implementation architecture, contracts and state diagrams](docs/software-architecture.md)
 - [Stakeholder slide deck](docs/stakeholder-presentation.html)
 - [Docker startup troubleshooting on Windows](docs/windows-docker-startup.md)
+- [Developer training, VS Code profiles and test commands](docs/developer-training.md)
 
 ## Prerequisites
 

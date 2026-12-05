@@ -16,6 +16,23 @@
       "program": "${workspaceFolder}/apps/audio-translator/lib/main.dart",
       "deviceId": "windows",
       "preLaunchTask": "Start Audio Translator backend"
+    },
+    {
+      "name": "Audio Translator: Debug Flutter widget test",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/audio-translator",
+      "program": "${workspaceFolder}/apps/audio-translator/test/widget_test.dart"
+    },
+    {
+      "name": "Audio Translator: Debug backend unit tests (WSL/Linux)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "unittest",
+      "args": ["discover", "-s", "${workspaceFolder}/services/tests", "-v"],
+      "cwd": "${workspaceFolder}/services/common",
+      "console": "integratedTerminal",
+      "justMyCode": true
     }
   ]
 }
