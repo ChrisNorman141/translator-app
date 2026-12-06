@@ -85,12 +85,12 @@ Follow the [repository working agreements](../../AGENTS.md). Run unit and integr
 ## Documentation
 
 - [Service architecture](docs/architecture.md)
-- [Backend contracts and job lifecycle](../../docs/software-architecture.md)
+- [Backend contracts and job lifecycle](../../docs/system/software-architecture.md)
 - [Repository test guide](../../tests/README.md)
 
 ## Known issues / roadmap
 
-Highlight categories depend on the configured model. Text processing and transcription share one inference slot on the Nano. See the [product requirements](../../docs/product-requirements-document.md) for project scope.
+Highlight categories depend on the configured model. Text processing and transcription share one inference slot on the Nano. See the [product requirements](../../docs/requirements/product-requirements-document.md) for project scope.
 
 ## Licence
 

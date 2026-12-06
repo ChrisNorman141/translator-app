@@ -21,7 +21,7 @@ docker compose -f apps/engineering-docs/compose.yaml up --build --wait
 docker compose -f apps/engineering-docs/compose.yaml logs --tail 50
 ```
 
-Open the [engineering assurance preview](http://127.0.0.1:8001/docs/engineering-assurance/). Verify that the system context diagram renders inline and that the Flutter and service architecture links open within the preview. Edit a Markdown or Mermaid source and the preview rebuilds. Rebuild the image after changing the MkDocs configuration, hook, or dependencies.
+Open the [engineering assurance preview](http://127.0.0.1:8001/docs/review/engineering-assurance/). Verify that the system context diagram renders inline and that the Flutter and service architecture links open within the preview. Edit a Markdown or Mermaid source and the preview rebuilds. Rebuild the image after changing the MkDocs configuration, hook, or dependencies.
 
 Stop the standalone preview with `docker compose -f apps/engineering-docs/compose.yaml stop`.
 

@@ -83,12 +83,12 @@ Follow the [repository working agreements](../../AGENTS.md). Run unit and integr
 ## Documentation
 
 - [Service architecture](docs/architecture.md)
-- [Backend contracts and job lifecycle](../../docs/software-architecture.md)
+- [Backend contracts and job lifecycle](../../docs/system/software-architecture.md)
 - [Repository test guide](../../tests/README.md)
 
 ## Known issues / roadmap
 
-Accounts and access tokens are provisioned through environment configuration. See the [product requirements](../../docs/product-requirements-document.md) for project scope.
+Accounts and access tokens are provisioned through environment configuration. See the [product requirements](../../docs/requirements/product-requirements-document.md) for project scope.
 
 ## Licence
 

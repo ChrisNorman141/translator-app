@@ -1,11 +1,11 @@
 # Developer training for Audio Translator
 
-Before changing code, read the [system architecture](system-architecture.md), [software architecture](software-architecture.md) and the README for the component you will change. The Flutter app uploads and displays recordings. The gateway authenticates requests, ingestion registers WAVs, RabbitMQ hands jobs to two workers, and PostgreSQL stores progress and results. The target deployment runs inference locally on a 4 GB NVIDIA Nano.
+Before changing code, read the [system architecture](../system/system-architecture.md), [software architecture](../system/software-architecture.md) and the README for the component you will change. The Flutter app uploads and displays recordings. The gateway authenticates requests, ingestion registers WAVs, RabbitMQ hands jobs to two workers, and PostgreSQL stores progress and results. The target deployment runs inference locally on a 4 GB NVIDIA Nano.
 
 ## Prepare your workspace
 
-1. Open the repository root in VS Code. Install the Flutter extension and follow the [repository prerequisites](../README.md#prerequisites) for Windows or Android. Run `flutter pub get` from `apps/audio-translator`.
-2. For backend work on Windows, start Docker Desktop in Linux container mode and configure the local `.env` per the [full-stack setup](../README.md#local-full-stack-development-on-windows). Leave FTP disabled for private upload testing.
+1. Open the repository root in VS Code. Install the Flutter extension and follow the [repository prerequisites](../../README.md#prerequisites) for Windows or Android. Run `flutter pub get` from `apps/audio-translator`.
+2. For backend work on Windows, start Docker Desktop in Linux container mode and configure the local `.env` per the [full-stack setup](../../README.md#local-full-stack-development-on-windows). Leave FTP disabled for private upload testing.
 3. For Python breakpoints, open the workspace in VS Code on Linux or via WSL. Install the Python and Python Debugger extensions there. From the root run `python3.11 -m venv .venv` and `.venv/bin/python -m pip install -r services/requirements.txt`. Use **Python: Select Interpreter** to select `.venv/bin/python`. The worker uses Linux file locking. Windows users can run the same unit tests in Docker. [VS Code Python debugging](https://code.visualstudio.com/docs/python/debugging)
 
 ## Debug in VS Code
@@ -30,7 +30,7 @@ Containers address each other by service name on a Compose network. The gateway 
 
 Each Python service starts from its own directory under `services/`. Begin there when changing service behaviour. The services share RabbitMQ transport, database access and worker execution in `libs/backend-common/common/`. Each service has a Compose definition under build/, entrypoints, domain, data access, and any external adapters directly under src/, and independent unit and integration suites.
 
-When tracing a recording in code, start with the [Flutter collection refresh](../apps/audio-translator/lib/recordings.dart) and the [gateway upload path](../services/gateway/src/entrypoints/api.py). The [ingestion registration code](../services/ingestion/src/domain/recordings.py) explains when the WAV is ready for a worker. The [shared backend guide](../libs/backend-common/README.md) links to the transaction and retry logic both worker stages use.
+When tracing a recording in code, start with the [Flutter collection refresh](../../apps/audio-translator/lib/recordings.dart) and the [gateway upload path](../../services/gateway/src/entrypoints/api.py). The [ingestion registration code](../../services/ingestion/src/domain/recordings.py) explains when the WAV is ready for a worker. The [shared backend guide](../../libs/backend-common/README.md) links to the transaction and retry logic both worker stages use.
 
 ## How RabbitMQ delivers a message
 
@@ -55,11 +55,11 @@ A publisher confirm tells the publisher that RabbitMQ accepted the publish. A co
 
 ## How Audio Translator uses RabbitMQ
 
-[Mermaid source](../infra/rabbitmq/docs/topology.mmd)
+[Mermaid source](../../infra/rabbitmq/docs/topology.mmd)
 
 Ingestion and the workers write state changes and their outgoing events in the same database transaction. The ingestion dispatcher reads that outbox and publishes persistent JSON messages. It clears outbox rows after confirmed publication. Messages carry a job ID and outbox revision, with a status field on `job.status`. Workers look up audio or text using the job ID. The handler commits its work before acknowledgement. If an interrupted publish or delivery causes a duplicate, workers check the current job stage and the gateway applies only newer revisions.
 
-The shared [messaging module](../libs/backend-common/common/messaging.py) uses Pika's `basic_get` to poll each queue. Flutter polls the HTTP API. The API reads canonical status from PostgreSQL and includes the revision stored by the gateway's RabbitMQ handler.
+The shared [messaging module](../../libs/backend-common/common/messaging.py) uses Pika's `basic_get` to poll each queue. Flutter polls the HTTP API. The API reads canonical status from PostgreSQL and includes the revision stored by the gateway's RabbitMQ handler.
 
 ### Inspect the broker and verify a handoff
 
@@ -76,7 +76,7 @@ docker compose logs --tail 80 -f rabbitmq ingestion transcription text-processin
 - **Ping and bindings.** Ping checks node reachability. Look for the three routes from the `translator` exchange shown above. RabbitMQ also lists default-exchange bindings.
 - **Queue depth.** `messages_ready` counts deliveries waiting to be fetched. A growing count suggests that the relevant handler is slower than incoming work or has stopped fetching. `messages_unacknowledged` counts deliveries that have been fetched and are awaiting acknowledgement. A worker can hold one while running inference or waiting for the shared inference lock. These are snapshots, so an idle system can show zeros across all queues.
 - **Connections and logs.** Long-running workers and the gateway keep connections open. The outbox dispatcher connects for each dispatch pass. Because the services fetch with `basic_get`, `list_consumers` can be empty even when they are processing work.
-- **End-to-end evidence.** Run the [smoke test](../tests/README.md) with a test WAV. A completed result for that new job proves both stage handoffs ran. A non-null collection revision proves the gateway handled at least one `job.status` event for that job. Use the printed job ID to correlate the result with service records.
+- **End-to-end evidence.** Run the [smoke test](../../tests/README.md) with a test WAV. A completed result for that new job proves both stage handoffs ran. A non-null collection revision proves the gateway handled at least one `job.status` event for that job. Use the printed job ID to correlate the result with service records.
 
 See the [RabbitMQ CLI reference](https://www.rabbitmq.com/docs/man/rabbitmqctl.8) for the full command list.
 
@@ -91,7 +91,7 @@ See the [RabbitMQ CLI reference](https://www.rabbitmq.com/docs/man/rabbitmqctl.8
 | Text processing | Unit tests check UTF-16 highlight offsets. | Inspect the rewrite for preserved meaning and check that highlighted words fit their categories. |
 | PostgreSQL and RabbitMQ | Use `docker compose ps` to check container health. | The health endpoint checks database access. The smoke test checks that a job moves through the workers and receives a broker-driven collection revision. |
 
-Run **Audio Translator: Run backend unit tests in Docker** via **Terminal → Run Task** and select a service, or run the [repository test harness](../tests/README.md) in PowerShell. The harness can run each service's unit and integration suites independently. Its pipeline smoke suite starts all four services with real PostgreSQL and RabbitMQ and deterministic model commands.
+Run **Audio Translator: Run backend unit tests in Docker** via **Terminal → Run Task** and select a service, or run the [repository test harness](../../tests/README.md) in PowerShell. The harness can run each service's unit and integration suites independently. Its pipeline smoke suite starts all four services with real PostgreSQL and RabbitMQ and deterministic model commands.
 
 To run one service's unit suite without Docker from the Linux or WSL repository root:
 
@@ -100,7 +100,7 @@ cd services/ingestion
 PYTHONPATH="$PWD/.." ../../.venv/bin/python -m unittest discover -s tests/unit -v
 ```
 
-Debugging lets you pause and inspect a controlled reproduction. Production-like testing runs rebuilt containers with live database and broker connections, configured models and uninterrupted execution. Use a test deployment with test recordings and accounts. Start the stack with `docker compose up -d --build --wait`, then follow the [smoke-test runbook](../tests/README.md). Run the [Nano acceptance checks](system-architecture.md#server-acceptance-evidence) for deployment or performance changes. A local smoke test exercises the pipeline. The Nano benchmark measures turnaround on target hardware.
+Debugging lets you pause and inspect a controlled reproduction. Production-like testing runs rebuilt containers with live database and broker connections, configured models and uninterrupted execution. Use a test deployment with test recordings and accounts. Start the stack with `docker compose up -d --build --wait`, then follow the [smoke-test runbook](../../tests/README.md). Run the [Nano acceptance checks](../system/system-architecture.md#server-acceptance-evidence) for deployment or performance changes. A local smoke test exercises the pipeline. The Nano benchmark measures turnaround on target hardware.
 
 ## Before you commit
 

@@ -85,12 +85,12 @@ Follow the [repository working agreements](../../AGENTS.md). Run unit and integr
 ## Documentation
 
 - [Service architecture](docs/architecture.md)
-- [Backend contracts and job lifecycle](../../docs/software-architecture.md)
+- [Backend contracts and job lifecycle](../../docs/system/software-architecture.md)
 - [Repository test guide](../../tests/README.md)
 
 ## Known issues / roadmap
 
-The configured speech adapter targets English. Transcription and text processing share one inference slot on the Nano. See the [product requirements](../../docs/product-requirements-document.md) for project scope.
+The configured speech adapter targets English. Transcription and text processing share one inference slot on the Nano. See the [product requirements](../../docs/requirements/product-requirements-document.md) for project scope.
 
 ## Licence
 

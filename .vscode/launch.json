@@ -5,7 +5,7 @@
       "name": "Audio Translator: Engineering Docs",
       "type": "msedge",
       "request": "launch",
-      "url": "http://127.0.0.1:8001/docs/engineering-assurance/",
+      "url": "http://127.0.0.1:8001/docs/review/engineering-assurance/",
       "preLaunchTask": "Start Audio Translator engineering docs",
       "postDebugTask": "Stop Audio Translator engineering docs"
     },

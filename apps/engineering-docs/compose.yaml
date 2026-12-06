@@ -12,7 +12,7 @@ services:
       - ../..:/repo:ro
     healthcheck:
       # VS Code opens Edge after the stakeholder page can actually be served.
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/docs/engineering-assurance/', timeout=3).close()"]
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/docs/review/engineering-assurance/', timeout=3).close()"]
       interval: 3s
       timeout: 5s
       retries: 10

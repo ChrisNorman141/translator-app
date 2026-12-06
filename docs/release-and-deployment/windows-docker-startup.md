@@ -47,4 +47,4 @@ docker run --rm --network none python:3.11-slim-bookworm python --version
 
 If that also stalls before printing a version, restart Docker Desktop when it is safe to interrupt other containers, then retry the standalone test. If it still stalls, reboot Windows and test again before retrying Compose. If the standalone test succeeds, return to the Compose status and service logs to identify the project-specific failure.
 
-[Return to the startup instructions](../README.md#local-full-stack-development-on-windows)
+[Return to the startup instructions](../../README.md#local-full-stack-development-on-windows)

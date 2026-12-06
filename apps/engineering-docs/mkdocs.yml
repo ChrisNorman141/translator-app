@@ -3,11 +3,12 @@ docs_dir: source
 theme:
   name: material
 nav:
-  - Engineering assurance: docs/engineering-assurance.md
+  - Engineering assurance: docs/review/engineering-assurance.md
+  - Documentation index: docs/README.md
   - Repository guide: README.md
-  - System architecture: docs/system-architecture.md
-  - Software architecture: docs/software-architecture.md
-  - Developer training: docs/developer-training.md
+  - System architecture: docs/system/system-architecture.md
+  - Software architecture: docs/system/software-architecture.md
+  - Developer training: docs/engineering-management/developer-training.md
 hooks:
   - repository_docs.py
 markdown_extensions:

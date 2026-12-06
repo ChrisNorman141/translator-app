@@ -82,12 +82,12 @@ Follow the [repository working agreements](../../AGENTS.md). Run unit and integr
 ## Documentation
 
 - [Service architecture](docs/architecture.md)
-- [Backend contracts and job lifecycle](../../docs/software-architecture.md)
+- [Backend contracts and job lifecycle](../../docs/system/software-architecture.md)
 - [Repository test guide](../../tests/README.md)
 
 ## Known issues / roadmap
 
-FTP readiness depends on the producer’s final filename convention. Full audio decoding occurs in transcription. See the [product requirements](../../docs/product-requirements-document.md) for project scope.
+FTP readiness depends on the producer’s final filename convention. Full audio decoding occurs in transcription. See the [product requirements](../../docs/requirements/product-requirements-document.md) for project scope.
 
 ## Licence
 

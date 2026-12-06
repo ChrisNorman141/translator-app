@@ -58,7 +58,7 @@ stateDiagram-v2
     simplifying --> failed: Text processing fails
 ```
 
-See the [system architecture](docs/system-architecture.md) and [software architecture](docs/software-architecture.md) for device boundaries, API contracts, and message delivery.
+See the [system architecture](docs/system/system-architecture.md) and [software architecture](docs/system/software-architecture.md) for device boundaries, API contracts, and message delivery.
 
 ## Technology stack
 
@@ -80,7 +80,7 @@ See the [system architecture](docs/system-architecture.md) and [software archite
 | `libs/backend-common/` | [Shared Python messaging, storage, logging, and worker code](libs/backend-common/README.md) |
 | `infra/` | [PostgreSQL and migrations](infra/postgresql/README.md), [RabbitMQ](infra/rabbitmq/README.md), and the [local model runtime](infra/models/README.md) |
 | `tests/` | [Repository test runner and full pipeline smoke test](tests/README.md) |
-| `docs/` | [Requirements](docs/product-requirements-document.md), [design](docs/software-design-specification.md), and [architecture](docs/system-architecture.md) |
+| `docs/` | [Requirements](docs/requirements/product-requirements-document.md), [design](docs/system/software-design-specification.md), and [architecture](docs/system/system-architecture.md) |
 | `compose.yaml` | [Root Docker Compose file](compose.yaml) joining service definitions with shared infrastructure |
 
 Each backend service has its own `docs/`, `build/`, `src/`, and `tests/` directories.
@@ -89,7 +89,7 @@ Each backend service has its own `docs/`, `build/`, `src/`, and `tests/` directo
 
 - Install the Flutter SDK and put it on your PATH. Use `flutter doctor -v` and `flutter devices` to verify the target. [Flutter setup](https://docs.flutter.dev/install)
 - For Windows desktop, install Visual Studio with **Desktop development with C++**. For Android, install the Android SDK and start an emulator or connect a device with USB debugging enabled. [Windows setup](https://docs.flutter.dev/platform-integration/windows/setup) · [Android setup](https://docs.flutter.dev/platform-integration/android/setup)
-- Use Docker with Compose and Linux containers. On Windows, start Docker Desktop with the WSL 2 backend. Verify that `docker version` reports both Client and Server, and run `docker compose version` and `Get-Command docker-credential-desktop`. [Windows Docker startup guide](docs/windows-docker-startup.md)
+- Use Docker with Compose and Linux containers. On Windows, start Docker Desktop with the WSL 2 backend. Verify that `docker version` reports both Client and Server, and run `docker compose version` and `Get-Command docker-credential-desktop`. [Windows Docker startup guide](docs/release-and-deployment/windows-docker-startup.md)
 - Use PowerShell for the repository test runner. For real audio processing, provision compatible Linux model binaries and weights for your host architecture. [Model runtime](infra/models/README.md)
 
 ## Getting started
@@ -136,7 +136,7 @@ See the [environment template](.env.example), [gateway configuration](services/g
 
 ## Development
 
-Use **Audio Translator: Full Stack (Windows)** or **Audio Translator: Frontend Only** in VS Code with the Flutter extension. Use Flutter hot reload for UI changes. For backend changes, rebuild the affected service with `docker compose up -d --build <service>` and inspect logs with `docker compose logs -f <service>`. Structured job events include a job ID when available. [VS Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) · [Developer training](docs/developer-training.md)
+Use **Audio Translator: Full Stack (Windows)** or **Audio Translator: Frontend Only** in VS Code with the Flutter extension. Use Flutter hot reload for UI changes. For backend changes, rebuild the affected service with `docker compose up -d --build <service>` and inspect logs with `docker compose logs -f <service>`. Structured job events include a job ID when available. [VS Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) · [Developer training](docs/engineering-management/developer-training.md)
 
 ## Testing
 
@@ -169,7 +169,7 @@ Run `flutter build windows` or `flutter build apk` from `apps/audio-translator` 
 3. Run `docker compose up -d --wait --wait-timeout 120` and verify [gateway health](services/gateway/README.md). Compose applies database migrations before starting the backend containers.
 4. Configure the [gateway TLS certificate and bind address](services/gateway/README.md) for remote clients. Open the app, enter the Nano API origin, and sign in using a provisioned token. Enable FTP after verifying the producer’s completion signal.
 
-For acceptance, use a representative two-minute English WAV from the production FTP source. Record the board model, JetPack, model versions, peak memory, and elapsed time from FTP readiness to the displayed result. Verify that deleted shared results re-import and that private uploads stay isolated between accounts. [Server acceptance checks](docs/system-architecture.md#server-acceptance-evidence)
+For acceptance, use a representative two-minute English WAV from the production FTP source. Record the board model, JetPack, model versions, peak memory, and elapsed time from FTP readiness to the displayed result. Verify that deleted shared results re-import and that private uploads stay isolated between accounts. [Server acceptance checks](docs/system/system-architecture.md#server-acceptance-evidence)
 
 ## Contributing
 
@@ -177,21 +177,23 @@ Follow the [repository working agreements](AGENTS.md). Keep implementation, test
 
 ## Documentation
 
-- [Engineering assurance walkthrough](docs/engineering-assurance.md)
+See the [documentation index](docs/README.md) for the project documents by category.
+
+- [Engineering assurance walkthrough](docs/review/engineering-assurance.md)
 - [Engineering docs preview in Docker and VS Code](apps/engineering-docs/README.md)
-- [Product requirements](docs/product-requirements-document.md)
-- [Software design, data model, and wireframes](docs/software-design-specification.md)
-- [System context, deployment, and interfaces](docs/system-architecture.md)
-- [Implementation architecture, contracts, and job lifecycle](docs/software-architecture.md)
-- [Developer training and VS Code profiles](docs/developer-training.md)
-- [Windows Docker troubleshooting](docs/windows-docker-startup.md)
+- [Product requirements](docs/requirements/product-requirements-document.md)
+- [Software design, data model, and wireframes](docs/system/software-design-specification.md)
+- [System context, deployment, and interfaces](docs/system/system-architecture.md)
+- [Implementation architecture, contracts, and job lifecycle](docs/system/software-architecture.md)
+- [Developer training and VS Code profiles](docs/engineering-management/developer-training.md)
+- [Windows Docker troubleshooting](docs/release-and-deployment/windows-docker-startup.md)
 - [Test guide and smoke test](tests/README.md)
-- [Stakeholder slide deck](docs/stakeholder-presentation.html)
+- [Stakeholder slide deck](docs/review/stakeholder-presentation.html)
 
 ## Known issues / roadmap
 
 - The five-minute turnaround target for a two-minute FTP recording still needs acceptance evidence on the target Nano with real models.
-- The MVP targets English WAV recordings. Longer recordings and additional formats are longer-term goals. [Product requirements](docs/product-requirements-document.md)
+- The MVP targets English WAV recordings. Longer recordings and additional formats are longer-term goals. [Product requirements](docs/requirements/product-requirements-document.md)
 
 ## Licence
 

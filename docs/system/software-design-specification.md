@@ -2,7 +2,7 @@
 
 This document describes the design intent. See the [implementation architecture](software-architecture.md) for current code structure, contracts and lifecycle behaviour.
 
-Companion to [the PRD](product-requirements-document.md). The end-user device runs Flutter and an in-process Dart gateway on Android or Windows. The external source hosts FTP. The Nano runs the authenticated Python API and status relay, backend workers, RabbitMQ, PostgreSQL and local AI inference.
+Companion to [the PRD](../requirements/product-requirements-document.md). The end-user device runs Flutter and an in-process Dart gateway on Android or Windows. The external source hosts FTP. The Nano runs the authenticated Python API and status relay, backend workers, RabbitMQ, PostgreSQL and local AI inference.
 
 ## Flutter patterns
 
@@ -32,7 +32,7 @@ RabbitMQ carries job IDs and references. Keep an explicit concurrency limit for 
 
 One PostgreSQL database. Prefixes indicate service schemas. Child records reference the ingestion job and are deleted with it. The gateway provisions account IDs in configuration and stores the ID on private jobs. Inference workers can update the ingestion status and enqueue handoff events through scoped grants.
 
-[Mermaid source](../infra/postgresql/docs/job-data.mmd)
+[Mermaid source](../../infra/postgresql/docs/job-data.mmd)
 
 Ingestion owns canonical job status and enforces unique FTP filenames across existing imports. Each schema has a log table with a timestamp, message and optional job ID. The Nano WAV path is derived from the job ID. Highlights use UTF-16 offsets to match Dart string indices.
 
@@ -95,7 +95,7 @@ flowchart LR
 - **Acceptance checklist.** Benchmark FTP readiness to persisted result within five minutes for a two-minute WAV, with the app open to verify the display and the full stack running on the 4 GB Nano. Record peak memory and stage timing. Test partial uploads, duplicate delivery, client reconnect, cross-account visibility, deletion and fresh import of the same filename.
 ## First implementation milestone
 
-The MVP uses provisioned account tokens and refreshes the persisted collection every three seconds while the app is open. RabbitMQ events update the Nano's collection projection. Docker mounts locally provisioned model binaries and weights for the two inference workers. Setup and smoke checks are in the [repository README](../README.md).
+The MVP uses provisioned account tokens and refreshes the persisted collection every three seconds while the app is open. RabbitMQ events update the Nano's collection projection. Docker mounts locally provisioned model binaries and weights for the two inference workers. Setup and smoke checks are in the [repository README](../../README.md).
 
 Scaffold the monorepo, then build one end-to-end path from a completed WAV on FTP to a saved result served by the Nano API. Use that path for the first hardware benchmark before expanding the UI and backend.
 

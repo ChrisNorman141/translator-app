@@ -8,7 +8,7 @@ Audio Translator turns recorded English speech into an original transcript and a
 
 Docker Compose runs the gateway, ingestion, two workers, RabbitMQ and PostgreSQL on the backend host. The same topology supports same-machine Windows development through Docker Desktop with Linux containers. Remote clients require a reachable gateway address and trusted TLS. The app permits plain HTTP for loopback development.
 
-The backend containers started by Compose wait for [versioned PostgreSQL migrations](../infra/postgresql/README.md) to finish successfully.
+The backend containers started by Compose wait for [versioned PostgreSQL migrations](../../infra/postgresql/README.md) to finish successfully.
 
 ## External interfaces and ownership
 
@@ -32,4 +32,4 @@ The user reports that the basic solution appears to work. Server behaviour and N
 | Verify the real FTP producer | An in-progress file stays out of the collection. The final file imports once while its job exists. Deletion followed by re-import produces a new ID. |
 | Benchmark on the target Nano | Record board, JetPack, model builds, peak memory and time from FTP readiness to displayed result. The PRD target is five minutes for a representative two-minute WAV. |
 
-See the [PRD](product-requirements-document.md), [software architecture](software-architecture.md) and [deployment instructions](../README.md#run-on-the-nano). Open the [stakeholder deck](stakeholder-presentation.html) as a local file in a browser. Use arrow keys or the on-screen buttons to advance.
+See the [PRD](../requirements/product-requirements-document.md), [software architecture](software-architecture.md) and [deployment instructions](../../README.md#run-on-the-nano). Open the [stakeholder deck](../review/stakeholder-presentation.html) as a local file in a browser. Use arrow keys or the on-screen buttons to advance.

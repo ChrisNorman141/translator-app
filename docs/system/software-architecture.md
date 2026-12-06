@@ -8,15 +8,15 @@ This reference describes the current source. For the device and deployment bound
 
 | Owner | Implementation and stored data |
 | --- | --- |
-| Flutter app | [SessionView](../apps/audio-translator/lib/main.dart) validates the origin and tests the token through the list call. [Recordings](../apps/audio-translator/lib/recordings.dart) holds transient selection, collection and action state. [Dart Gateway](../apps/audio-translator/lib/gateway.dart) owns the HTTP client. |
-| Gateway | [FastAPI gateway](../services/gateway/src/entrypoints/api.py) checks tokens, proxies mutations and serves SQL reads. `gateway.collection_item` stores projected status and the latest applied revision. The list reads canonical status from ingestion and left joins the projected revision. |
-| Ingestion | [Ingestion](../services/ingestion/src/entrypoints/api.py) owns `ingestion.job`, `ingestion.outbox` and the WAV copy at `/audio/<job_id>.wav`. A missing owner ID denotes a shared FTP job. |
-| Transcription | The [transcription worker](../services/transcription/src/entrypoints/worker.py) normalizes audio to mono 16 kHz PCM via FFmpeg, invokes whisper.cpp, then persists English text in `transcription.transcript`. |
-| Text processing | The [text-processing worker](../services/text-processing/src/entrypoints/worker.py) invokes llama.cpp with a JSON grammar and persists a plain-English rewrite and highlight spans in `text_processing.result`. |
+| Flutter app | [SessionView](../../apps/audio-translator/lib/main.dart) validates the origin and tests the token through the list call. [Recordings](../../apps/audio-translator/lib/recordings.dart) holds transient selection, collection and action state. [Dart Gateway](../../apps/audio-translator/lib/gateway.dart) owns the HTTP client. |
+| Gateway | [FastAPI gateway](../../services/gateway/src/entrypoints/api.py) checks tokens, proxies mutations and serves SQL reads. `gateway.collection_item` stores projected status and the latest applied revision. The list reads canonical status from ingestion and left joins the projected revision. |
+| Ingestion | [Ingestion](../../services/ingestion/src/entrypoints/api.py) owns `ingestion.job`, `ingestion.outbox` and the WAV copy at `/audio/<job_id>.wav`. A missing owner ID denotes a shared FTP job. |
+| Transcription | The [transcription worker](../../services/transcription/src/entrypoints/worker.py) normalizes audio to mono 16 kHz PCM via FFmpeg, invokes whisper.cpp, then persists English text in `transcription.transcript`. |
+| Text processing | The [text-processing worker](../../services/text-processing/src/entrypoints/worker.py) invokes llama.cpp with a JSON grammar and persists a plain-English rewrite and highlight spans in `text_processing.result`. |
 
-Each service has its own entry point. Both model stages use the [shared worker runner](../libs/backend-common/common/worker.py) for stage checks, the inference lock and transaction boundaries. Each worker packages its own model command entry point and adapter.
+Each service has its own entry point. Both model stages use the [shared worker runner](../../libs/backend-common/common/worker.py) for stage checks, the inference lock and transaction boundaries. Each worker packages its own model command entry point and adapter.
 
-Each service defines its container command, configuration and mounts in its own `build/compose.yaml`. The [root Compose file](../compose.yaml) extends those definitions and supplies the common PostgreSQL and RabbitMQ dependencies. The shared Dockerfile copies one service's `src/` into each image.
+Each service defines its container command, configuration and mounts in its own `build/compose.yaml`. The [root Compose file](../../compose.yaml) extends those definitions and supplies the common PostgreSQL and RabbitMQ dependencies. The shared Dockerfile copies one service's `src/` into each image.
 
 ## HTTP contracts
 
@@ -39,9 +39,9 @@ For playback, the gateway authorizes the job against PostgreSQL and reads the ma
 
 ## Events and stage handoffs
 
-The [messaging module](../libs/backend-common/common/messaging.py) uses durable queues on the direct `translator` exchange. Each JSON message carries `job_id` and `revision` (the outbox row ID). Workers load audio or text by job reference.
+The [messaging module](../../libs/backend-common/common/messaging.py) uses durable queues on the direct `translator` exchange. Each JSON message carries `job_id` and `revision` (the outbox row ID). Workers load audio or text by job reference.
 
-See the [developer training guide](developer-training.md#how-audio-translator-uses-rabbitmq) for the full broker flow and inspection commands.
+See the [developer training guide](../engineering-management/developer-training.md#how-audio-translator-uses-rabbitmq) for the full broker flow and inspection commands.
 
 | Routing key | Produced when | Consumer and effect |
 | --- | --- | --- |
@@ -59,6 +59,6 @@ Stage results, status changes and outgoing events are committed together in Post
 
 ## App session and refresh state
 
-[Mermaid source](../apps/audio-translator/docs/session-and-refresh.mmd)
+[Mermaid source](../../apps/audio-translator/docs/session-and-refresh.mmd)
 
 The recordings screen refreshes every three seconds while mounted. Refresh failures display a retry banner and preserve the last successfully loaded data. Upload, delete and initial detail actions share an in-progress guard. On a wide layout the list and detail sit side by side. On a narrow layout selecting a job replaces the list with detail.
