@@ -75,6 +75,7 @@ See the [system architecture](docs/system-architecture.md) and [software archite
 | Path | Contents |
 | --- | --- |
 | `apps/audio-translator/` | [Flutter app](apps/audio-translator/README.md) |
+| `apps/engineering-docs/` | [Containerized MkDocs preview](apps/engineering-docs/README.md) |
 | `services/` | [Gateway](services/gateway/README.md), [ingestion](services/ingestion/README.md), [transcription](services/transcription/README.md), [text processing](services/text-processing/README.md) |
 | `libs/backend-common/` | [Shared Python messaging, storage, logging, and worker code](libs/backend-common/README.md) |
 | `infra/` | [PostgreSQL and migrations](infra/postgresql/README.md), [RabbitMQ](infra/rabbitmq/README.md), and the [local model runtime](infra/models/README.md) |
@@ -177,6 +178,7 @@ Follow the [repository working agreements](AGENTS.md). Keep implementation, test
 ## Documentation
 
 - [Engineering assurance walkthrough](docs/engineering-assurance.md)
+- [Engineering docs preview in Docker and VS Code](apps/engineering-docs/README.md)
 - [Product requirements](docs/product-requirements-document.md)
 - [Software design, data model, and wireframes](docs/software-design-specification.md)
 - [System context, deployment, and interfaces](docs/system-architecture.md)

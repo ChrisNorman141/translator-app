@@ -19,7 +19,7 @@ On a fresh database, the [initial migration](migrations/0001_initial_schema.sql)
 
 ## Add a migration
 
-Add a SQL file under [migrations/](migrations/) with the next four-digit version, such as `0002_add_job_index.sql`. Keep statements compatible with a single transaction and grant any new application permissions explicitly. The runner serializes migrations with a PostgreSQL advisory lock and records each version and SHA-256 checksum in `database_migrations.applied` in the same transaction as its SQL. Leave applied files intact and use a later migration for corrections.
+Add a SQL file under `migrations/` with the next four-digit version, such as `0002_add_job_index.sql`. Keep statements compatible with a single transaction and grant any new application permissions explicitly. The runner serializes migrations with a PostgreSQL advisory lock and records each version and SHA-256 checksum in `database_migrations.applied` in the same transaction as its SQL. Leave applied files intact and use a later migration for corrections.
 
 ## Verify
 
