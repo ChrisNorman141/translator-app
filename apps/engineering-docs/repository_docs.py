@@ -10,7 +10,10 @@ from mkdocs.structure.files import File, InclusionLevel
 REPOSITORY = Path("/repo")
 # Discover docs in their owning components. Registering them under their original
 # paths lets MkDocs resolve existing relative links across component boundaries.
-DOCS_PATTERNS = ("docs", "apps/*/docs", "infra/*/docs", "services/*/docs", "tests/docs")
+COMPONENT_GROUPS = ("apps", "infra", "libs", "services")
+DOCS_PATTERNS = (
+    "docs", *(f"{group}/*/docs" for group in COMPONENT_GROUPS), "tests/docs"
+)
 README_PATTERNS = (
     "README.md",
     "AGENTS.md",
@@ -73,6 +76,27 @@ def on_files(files, config):
             config, example.name, abs_src_path=str(example), inclusion=InclusionLevel.INCLUDED
         ))
     return files
+
+
+def on_nav(nav, config, files):
+    def promote_docs(section):
+        for child in section.children[:]:
+            if child.is_section and child.title.casefold() == "docs":
+                index = section.children.index(child)
+                section.children[index : index + 1] = child.children
+                for page_or_section in child.children:
+                    page_or_section.parent = section
+
+    for group in nav.items:
+        if not group.is_section:
+            continue
+        if group.title.casefold() in COMPONENT_GROUPS:
+            for component in group.children:
+                if component.is_section:
+                    promote_docs(component)
+        elif group.title.casefold() == "tests":
+            promote_docs(group)
+    return nav
 
 
 def on_serve(server, **kwargs):
