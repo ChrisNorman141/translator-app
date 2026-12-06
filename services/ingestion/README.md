@@ -25,8 +25,8 @@ Python 3.11, FastAPI, Uvicorn, Python FTP client, PostgreSQL and RabbitMQ.
 | `docs/` | Component architecture and runtime behavior |
 | `build/` | Docker Compose service definition |
 | `src/entrypoints/` | HTTP routes or message handlers |
-| `src/application/` | Service workflows |
-| `src/infrastructure/` | SQL and external adapters |
+| `src/domain/` | Service workflows |
+| `src/data_access/` | SQL repositories and persistence |
 | `tests/unit/` | Isolated unit tests |
 | `tests/integration/` | Tests using real infrastructure dependencies |
 
@@ -69,7 +69,7 @@ Unit tests check internal request authentication, WAV header rejection and regis
 
 ## Build
 
-Run `docker compose build ingestion` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../Dockerfile) packages the service source and shared runtime.
+Run `docker compose build ingestion` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../../infra/backend/Dockerfile) packages the service source and shared runtime.
 
 ## Deployment
 

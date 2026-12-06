@@ -23,11 +23,11 @@ Use Flutter hot reload for UI changes. For Python changes, rerun the unit tests 
 
 ## How Docker fits into this system
 
-An **image** packages code and dependencies. A **container** is a running instance of an image. `services/Dockerfile` builds a Python image with the service code, dependencies and FFmpeg. Compose builds one image per service using the shared Dockerfile and starts each with its own entry point. It also starts PostgreSQL and RabbitMQ from their own images. Flutter runs on the user device outside Docker. [Docker Compose documentation](https://docs.docker.com/compose/)
+An **image** packages code and dependencies. A **container** is a running instance of an image. `infra/backend/Dockerfile` builds a Python image with the service code, dependencies and FFmpeg. Compose builds one image per service using the shared Dockerfile and starts each with its own entry point. It also starts PostgreSQL and RabbitMQ from their own images. Flutter runs on the user device outside Docker. [Docker Compose documentation](https://docs.docker.com/compose/)
 
 Containers address each other by service name on a Compose network. The gateway is the sole backend port published on the host. Named volumes keep the database, broker data and managed WAVs across container restarts. The workers share the WAV volume and inference lock. Model binaries and weights are mounted read-only and must be compatible with the target architecture. Gateway TLS files are also mounted read-only. Removing volumes deletes persisted local data.
 
-Each Python service starts from its own directory under `services/`. Begin there when changing service behaviour. The services share RabbitMQ transport, database access and worker execution in `services/common/`. Each service has a Compose definition under build/, application layers directly under src/, and independent unit and integration suites.
+Each Python service starts from its own directory under `services/`. Begin there when changing service behaviour. The services share RabbitMQ transport, database access and worker execution in `libs/backend-common/common/`. Each service has a Compose definition under build/, entrypoints, domain, data access, and any external adapters directly under src/, and independent unit and integration suites.
 
 ## How RabbitMQ delivers a message
 
@@ -78,7 +78,7 @@ flowchart LR
 
 Ingestion and the workers write state changes and their outgoing events in the same database transaction. The ingestion dispatcher reads that outbox and publishes persistent JSON messages. It clears outbox rows after confirmed publication. Messages carry a job ID and outbox revision, with a status field on `job.status`. Workers look up audio or text using the job ID. The handler commits its work before acknowledgement. If an interrupted publish or delivery causes a duplicate, workers check the current job stage and the gateway applies only newer revisions.
 
-The shared [messaging module](../services/common/messaging.py) uses Pika's `basic_get` to poll each queue. Flutter polls the HTTP API. The API reads canonical status from PostgreSQL and includes the revision stored by the gateway's RabbitMQ handler.
+The shared [messaging module](../libs/backend-common/common/messaging.py) uses Pika's `basic_get` to poll each queue. Flutter polls the HTTP API. The API reads canonical status from PostgreSQL and includes the revision stored by the gateway's RabbitMQ handler.
 
 ### Inspect the broker and verify a handoff
 

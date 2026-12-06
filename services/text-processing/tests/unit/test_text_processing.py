@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.application import simplification
+from src.domain import simplification
 
 
 class TextProcessingTests(unittest.TestCase):

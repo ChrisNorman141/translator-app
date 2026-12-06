@@ -25,8 +25,9 @@ Python 3.11, FFmpeg, whisper.cpp, PostgreSQL and RabbitMQ.
 | `docs/` | Component architecture and runtime behavior |
 | `build/` | Docker Compose service definition |
 | `src/entrypoints/` | HTTP routes or message handlers |
-| `src/application/` | Service workflows |
-| `src/infrastructure/` | SQL and external adapters |
+| `src/domain/` | Service workflows |
+| `src/data_access/` | SQL repositories and persistence |
+| `src/adapters/` | External integrations |
 | `tests/unit/` | Isolated unit tests |
 | `tests/integration/` | Tests using real infrastructure dependencies |
 
@@ -45,6 +46,8 @@ docker compose up -d --build transcription
 Verify an uploaded recording moves to Simplifying and exposes an original transcript through the gateway. Inspect logs for `stage_completed` or `stage_failed`.
 
 ## Configuration
+
+Place whisper-cli and speech.bin in services/transcription/runtime/models/, or set TRANSCRIPTION_MODEL_DIR to an absolute host path. Compose mounts that directory read-only at /models.
 
 `TRANSCRIPTION_COMMAND` is a JSON argument array using `{audio}` and `{output}` placeholders. The default calls the included whisper.cpp adapter. Set `MODEL_TIMEOUT_SECONDS` to override the 300-second default. Compose derives `DATABASE_URL` and `RABBITMQ_URL`.
 
@@ -69,7 +72,7 @@ Unit tests check FFmpeg arguments and transcript trimming with a substitute mode
 
 ## Build
 
-Run `docker compose build transcription` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../Dockerfile) packages the service source and shared runtime.
+Run `docker compose build transcription` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../../infra/backend/Dockerfile) packages the service source and shared runtime.
 
 ## Deployment
 

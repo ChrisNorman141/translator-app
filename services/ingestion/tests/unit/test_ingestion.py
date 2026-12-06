@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from src.application import recordings
+from src.domain import recordings
 from src.entrypoints import api as ingestion
 
 

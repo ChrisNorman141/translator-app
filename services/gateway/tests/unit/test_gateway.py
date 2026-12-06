@@ -7,7 +7,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from src.entrypoints import api as gateway
-from src.infrastructure import repository
+from src.data_access import repository
 
 
 class GatewayTests(unittest.TestCase):

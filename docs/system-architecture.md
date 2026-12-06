@@ -19,7 +19,7 @@ flowchart LR
       Migrations["One-shot database migrations"]
       Audio["Managed WAV volume"]
       Workers["Transcription and text-processing workers"]
-      Models["Local model binaries and weights"]
+      Models["Worker-specific model binary and weight mounts"]
       API -->|"Internal HTTP"| Ingest
       Ingest --> Audio
       Audio --> Workers

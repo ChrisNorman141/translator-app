@@ -25,8 +25,9 @@ Python 3.11, llama.cpp, PostgreSQL and RabbitMQ.
 | `docs/` | Component architecture and runtime behavior |
 | `build/` | Docker Compose service definition |
 | `src/entrypoints/` | HTTP routes or message handlers |
-| `src/application/` | Service workflows |
-| `src/infrastructure/` | SQL and external adapters |
+| `src/domain/` | Service workflows |
+| `src/data_access/` | SQL repositories and persistence |
+| `src/adapters/` | External integrations |
 | `tests/unit/` | Isolated unit tests |
 | `tests/integration/` | Tests using real infrastructure dependencies |
 
@@ -45,6 +46,8 @@ docker compose up -d --build text-processing
 Verify a processed job reaches Complete and the Flutter app displays the transcript, rewrite and inline highlights. Inspect logs for `stage_completed` or `stage_failed`.
 
 ## Configuration
+
+Place llama-cli and language.gguf in services/text-processing/runtime/models/, or set TEXT_PROCESSING_MODEL_DIR to an absolute host path. Compose mounts that directory read-only at /models.
 
 `SIMPLIFICATION_COMMAND` is a JSON argument array using `{prompt}` and `{output}` placeholders. The default calls the included llama.cpp adapter. Set `MODEL_TIMEOUT_SECONDS` to override the 300-second default. Compose derives `DATABASE_URL` and `RABBITMQ_URL`.
 
@@ -69,7 +72,7 @@ Unit tests cover UTF-16 offsets using model output with a supplementary Unicode 
 
 ## Build
 
-Run `docker compose build text-processing` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../Dockerfile) packages the service source and shared runtime.
+Run `docker compose build text-processing` from the repository root. The root Compose file extends this service’s [definition](build/compose.yaml). The shared [Dockerfile](../../infra/backend/Dockerfile) packages the service source and shared runtime.
 
 ## Deployment
 

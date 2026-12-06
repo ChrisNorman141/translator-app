@@ -1,7 +1,7 @@
 from common.messaging import consume
 from common.worker import process
-from src.application.simplification import simplify
-from src.infrastructure.repository import save_result
+from src.domain.simplification import simplify
+from src.data_access.repository import save_result
 
 
 def handle(event):

@@ -6,8 +6,8 @@ from pathlib import Path
 
 from common.operational_log import event
 from common.store import AUDIO, database, log
-from src.application.recordings import register
-from src.infrastructure.repository import ftp_filename_claimed
+from src.domain.recordings import register
+from src.data_access.repository import ftp_filename_claimed
 
 
 def poll():

@@ -1,7 +1,8 @@
 services:
   text-processing:
     build:
-      context: ../..
+      context: ../../..
+      dockerfile: infra/backend/Dockerfile
       args:
         SERVICE: text-processing
     command: [python, -m, src.entrypoints.worker]
@@ -12,4 +13,4 @@ services:
       MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-300}
     volumes:
       - audio:/audio
-      - ../../../infra/models/runtime:/models:ro
+      - ${TEXT_PROCESSING_MODEL_DIR:-../runtime/models}:/models:ro

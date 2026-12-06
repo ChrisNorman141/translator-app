@@ -1,7 +1,8 @@
 services:
   gateway:
     build:
-      context: ../..
+      context: ../../..
+      dockerfile: infra/backend/Dockerfile
       args:
         SERVICE: gateway
     command: [python, -m, src.entrypoints.main]

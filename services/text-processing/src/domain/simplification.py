@@ -2,7 +2,7 @@ import json
 import re
 
 from common.worker import run_model
-from src.infrastructure.repository import load_transcript
+from src.data_access.repository import load_transcript
 
 
 def simplify(job_id, directory):

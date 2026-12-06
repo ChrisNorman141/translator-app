@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.application import transcription
+from src.domain import transcription
 
 
 class TranscriptionTests(unittest.TestCase):

@@ -32,7 +32,7 @@ flowchart TD
 | Transcription | The [transcription worker](../services/transcription/src/entrypoints/worker.py) normalizes audio to mono 16 kHz PCM via FFmpeg, invokes whisper.cpp, then persists English text in `transcription.transcript`. |
 | Text processing | The [text-processing worker](../services/text-processing/src/entrypoints/worker.py) invokes llama.cpp with a JSON grammar and persists a plain-English rewrite and highlight spans in `text_processing.result`. |
 
-Each service has its own entry point. Both model stages use the [shared worker runner](../services/common/worker.py) for stage checks, the inference lock and transaction boundaries. The [model CLI](../services/model_runner.py) forwards existing configured commands to the service-specific adapters.
+Each service has its own entry point. Both model stages use the [shared worker runner](../libs/backend-common/common/worker.py) for stage checks, the inference lock and transaction boundaries. Each worker packages its own model command entry point and adapter.
 
 Each service defines its container command, configuration and mounts in its own `build/compose.yaml`. The [root Compose file](../compose.yaml) extends those definitions and supplies the common PostgreSQL and RabbitMQ dependencies. The shared Dockerfile copies one service's `src/` into each image.
 
@@ -59,7 +59,7 @@ For playback, the gateway authorizes the job against PostgreSQL and reads the ma
 
 [RabbitMQ pipeline diagram](rabbitmq-pipeline.png)
 
-The [messaging module](../services/common/messaging.py) uses durable queues on the direct `translator` exchange. Each JSON message carries `job_id` and `revision` (the outbox row ID). Workers load audio or text by job reference.
+The [messaging module](../libs/backend-common/common/messaging.py) uses durable queues on the direct `translator` exchange. Each JSON message carries `job_id` and `revision` (the outbox row ID). Workers load audio or text by job reference.
 
 See the [developer training guide](developer-training.md#how-audio-translator-uses-rabbitmq) for the full broker flow and inspection commands.
 

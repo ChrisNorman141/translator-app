@@ -4,7 +4,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from src.application.projection import project
+from src.domain.projection import project
 from src.entrypoints.api import app
 from integration import seeded_job
 

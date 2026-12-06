@@ -7,10 +7,10 @@ from starlette.responses import StreamingResponse
 
 from common.messaging import consume
 from common.store import AUDIO
-from src.application.projection import project
+from src.domain.projection import project
 from src.entrypoints.auth import account, configured_tokens
-from src.infrastructure import repository
-from src.infrastructure.ingestion_client import forward
+from src.data_access import repository
+from src.adapters.ingestion_client import forward
 
 app = FastAPI()
 

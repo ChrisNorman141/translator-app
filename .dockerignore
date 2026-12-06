@@ -1,0 +1,15 @@
+**
+!infra/
+!infra/backend/
+!infra/backend/Dockerfile
+!infra/backend/requirements.txt
+!libs/
+!libs/backend-common/
+!libs/backend-common/common/
+!libs/backend-common/common/**
+!services/
+!services/*/
+!services/*/src/
+!services/*/src/**
+**/__pycache__/
+**/*.pyc

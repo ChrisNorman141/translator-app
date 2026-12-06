@@ -75,7 +75,8 @@ See the [system architecture](docs/system-architecture.md) and [software archite
 | Path | Contents |
 | --- | --- |
 | `apps/audio-translator/` | [Flutter app](apps/audio-translator/README.md) |
-| `services/` | [Gateway](services/gateway/README.md), [ingestion](services/ingestion/README.md), [transcription](services/transcription/README.md), [text processing](services/text-processing/README.md), and shared Python code |
+| `services/` | [Gateway](services/gateway/README.md), [ingestion](services/ingestion/README.md), [transcription](services/transcription/README.md), [text processing](services/text-processing/README.md) |
+| `libs/backend-common/` | [Shared Python messaging, storage, logging, and worker code](libs/backend-common/README.md) |
 | `infra/` | [PostgreSQL and migrations](infra/postgresql/README.md), [RabbitMQ](infra/rabbitmq/README.md), and the [local model runtime](infra/models/README.md) |
 | `tests/` | [Repository test runner and full pipeline smoke test](tests/README.md) |
 | `docs/` | [Requirements](docs/product-requirements-document.md), [design](docs/software-design-specification.md), and [architecture](docs/system-architecture.md) |
@@ -154,7 +155,7 @@ Run `flutter analyze` and `flutter test` from `apps/audio-translator` for client
 
 ## Build
 
-Run `docker compose build` from the repository root to build all backend images, or `docker compose build ingestion` to build one service. Each service supplies a Compose definition in its `build/` directory. The shared Dockerfile packages the selected service and the common runtime. [Backend Dockerfile](services/Dockerfile)
+Run `docker compose build` from the repository root to build all backend images, or `docker compose build ingestion` to build one service. Each service supplies a Compose definition in its `build/` directory. The shared Dockerfile packages the selected service and the common runtime. [Backend Dockerfile](infra/backend/Dockerfile)
 
 Run `flutter build windows` or `flutter build apk` from `apps/audio-translator` with the corresponding target toolchain installed. [Flutter app](apps/audio-translator/README.md)
 

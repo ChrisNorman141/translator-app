@@ -3,7 +3,7 @@ import uuid
 
 from common.operational_log import event
 from common.store import AUDIO, database, emit, log
-from src.infrastructure import repository
+from src.data_access import repository
 
 
 def check_wav(path):

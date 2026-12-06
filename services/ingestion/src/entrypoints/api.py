@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from common.messaging import dispatch
 from common.operational_log import event
 from common.store import AUDIO
-from src.application import recordings
+from src.domain import recordings
 from src.entrypoints.auth import require_internal_key
 from src.entrypoints.ftp import poll
 

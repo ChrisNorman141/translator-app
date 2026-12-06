@@ -1,6 +1,6 @@
 from common.operational_log import event as log_event
 from common.store import database, log
-from src.infrastructure.repository import update_projection
+from src.data_access.repository import update_projection
 
 
 def project(event):

@@ -5,3 +5,5 @@ __pycache__/
 apps/audio-translator/android/.kotlin/
 infra/models/runtime/
 infra/gateway/runtime/
+services/transcription/runtime/models/
+services/text-processing/runtime/models/
