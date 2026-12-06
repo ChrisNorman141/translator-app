@@ -27,4 +27,4 @@ Stop the standalone preview with `docker compose -f apps/engineering-docs/compos
 
 ## Site inputs
 
-The MkDocs hook exposes the root guides, component READMEs and documentation trees at their repository-relative paths. It includes supported source and deployment files linked from those pages. The stakeholder page uses `<!-- mermaid: repository/path.mmd -->` comments to insert diagrams at build time. The ordinary Markdown links provide access to those same Mermaid files in repository views.
+The MkDocs hook exposes the root guides, component READMEs and documentation trees at their repository-relative paths. It includes supported source and deployment files linked from those pages. Live reload watches the documentation directories and existing READMEs. The stakeholder page uses `<!-- mermaid: repository/path.mmd -->` comments to insert diagrams at build time. The ordinary Markdown links provide access to those same Mermaid files in repository views.

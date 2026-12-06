@@ -8,33 +8,42 @@ from mkdocs.exceptions import PluginError
 from mkdocs.structure.files import File, InclusionLevel
 
 REPOSITORY = Path("/repo")
-DOCS_PATTERNS = (
-    "docs/**/*",
+# Discover docs in their owning components. Registering them under their original
+# paths lets MkDocs resolve existing relative links across component boundaries.
+DOCS_PATTERNS = ("docs", "apps/*/docs", "infra/*/docs", "services/*/docs", "tests/docs")
+README_PATTERNS = (
+    "README.md",
+    "AGENTS.md",
     "apps/*/README.md",
-    "apps/*/docs/**/*",
     "infra/*/README.md",
-    "infra/*/docs/**/*",
     "libs/*/README.md",
     "services/*/README.md",
-    "services/*/docs/**/*",
-    "tests/docs/**/*",
+    "tests/README.md",
 )
 DOCS_EXTENSIONS = {".md", ".mmd", ".html", ".png", ".svg", ".jpg", ".jpeg", ".webp"}
 REFERENCE_EXTENSIONS = {".dart", ".gbnf", ".ps1", ".py", ".sh", ".sql", ".yaml", ".yml"}
 MARKDOWN_LINK = re.compile(r"\]\(([^\s)]+)\)")
+# The HTML comment stays invisible in ordinary Markdown views. MkDocs expands it
+# before SuperFences runs, so both views can use the same editable .mmd file.
 MERMAID_INCLUDE = re.compile(r"^<!-- mermaid: ([\w./-]+\.mmd) -->$", re.MULTILINE)
 
 
+def repository_paths(patterns):
+    return (path for pattern in patterns for path in REPOSITORY.glob(pattern))
+
+
 def on_files(files, config):
-    paths = {REPOSITORY / name for name in ("README.md", "AGENTS.md", "tests/README.md")}
-    for pattern in DOCS_PATTERNS:
+    paths = set(repository_paths(README_PATTERNS))
+    for directory in repository_paths(DOCS_PATTERNS):
         paths.update(
-            path for path in REPOSITORY.glob(pattern)
+            path for path in directory.rglob("*")
             if path.suffix in DOCS_EXTENSIONS and path.is_file()
             and path.resolve().is_relative_to(REPOSITORY)
         )
 
-    # Include the source files explicitly referenced by these documentation pages.
+    # The checkout mount also contains local runtime files. Publish only supported
+    # source files named by the docs, and resolve paths before checking the repo
+    # boundary so a symlink cannot bring in a file from outside the checkout.
     references = set()
     for page in sorted(paths):
         if page.suffix != ".md":
@@ -50,10 +59,14 @@ def on_files(files, config):
                 if not any(part.startswith(".") for part in path.relative_to(REPOSITORY).parts):
                     references.add(path)
 
+    # Virtual inputs keep the preview tree out of the checkout. MkDocs reads
+    # from the mounted files again on every build, including live reloads.
     for path in sorted(paths | references):
         files.append(File.generated(
             config, path.relative_to(REPOSITORY).as_posix(), abs_src_path=str(path)
         ))
+    # The root guide links to this public template. Make the exception explicit
+    # so the hidden-file filter continues to exclude local environment files.
     example = REPOSITORY / ".env.example"
     if example.is_file() and not example.is_symlink():
         files.append(File.generated(
@@ -62,9 +75,19 @@ def on_files(files, config):
     return files
 
 
+def on_serve(server, **kwargs):
+    # MkDocs polls watched paths, which works across the Windows bind mount.
+    # Limit the scan to docs and READMEs so build output and model files do not
+    # delay startup or trigger preview rebuilds.
+    for path in repository_paths(DOCS_PATTERNS + README_PATTERNS):
+        server.watch(str(path))
+
+
 def on_page_markdown(markdown, page, files, **kwargs):
     def include_diagram(match):
         source = match[1]
+        # Use the same file registry as the preview site. A broken include fails
+        # the build with its page and source path instead of leaving a blank spot.
         diagram = files.get_file_from_path(source)
         if diagram is None:
             raise PluginError(f"{page.file.src_uri}: Mermaid source not found at {source}")

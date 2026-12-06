@@ -10,14 +10,6 @@ nav:
   - Developer training: docs/developer-training.md
 hooks:
   - repository_docs.py
-watch:
-  - /repo/README.md
-  - /repo/docs
-  - /repo/apps
-  - /repo/infra
-  - /repo/libs
-  - /repo/services
-  - /repo/tests
 markdown_extensions:
   - pymdownx.superfences:
       custom_fences:

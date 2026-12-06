@@ -1,3 +1,4 @@
+# A separate Compose project gives the preview its own start and stop lifecycle.
 name: translator-engineering-docs
 
 services:
@@ -5,10 +6,12 @@ services:
     image: translator-engineering-docs
     build: .
     ports:
+      # The development server is intended for readers on this host.
       - "127.0.0.1:8001:8001"
     volumes:
       - ../..:/repo:ro
     healthcheck:
+      # VS Code opens Edge after the stakeholder page can actually be served.
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/docs/engineering-assurance/', timeout=3).close()"]
       interval: 3s
       timeout: 5s
