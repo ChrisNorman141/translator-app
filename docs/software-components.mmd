@@ -1,0 +1,15 @@
+flowchart TD
+    Session["SessionView · address and token"] --> Dart["Dart Gateway · HTTP requests"]
+    Session --> Recordings["Recordings · widget state and refresh"]
+    Recordings --> Dart
+    Dart --> API["FastAPI gateway · authorization and query"]
+    API -->|"Upload and delete"| Ingest["Ingestion · FTP, WAV registration, outbox dispatch"]
+    Ingest -->|"Publish pending outbox entries"| MQ["RabbitMQ · translator exchange"]
+    MQ -->|"audio.ready"| STT["Transcription · FFmpeg and whisper.cpp"]
+    MQ -->|"transcript.ready"| Text["Text processing · llama.cpp and highlight spans"]
+    MQ -->|"job.status"| Projection["Gateway status consumer"]
+    Ingest --> Store["PostgreSQL · service schemas"]
+    STT -->|"Transcript, status and outbox"| Store
+    Text -->|"Result, status and outbox"| Store
+    Projection -->|"Collection projection"| Store
+    API -->|"List and detail queries"| Store

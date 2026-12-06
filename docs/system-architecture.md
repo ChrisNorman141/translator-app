@@ -4,41 +4,7 @@ Audio Translator turns recorded English speech into an original transcript and a
 
 ## System context and deployment
 
-```mermaid
-flowchart LR
-    Producer["External recording producer"] -->|"Publishes final WAV"| FTP["External FTP server"]
-    User["Android or Windows user"] --> App
-    subgraph Device["User device"]
-      App["Flutter app and in-process Dart gateway"]
-    end
-    subgraph Host["Backend host · target 4 GB NVIDIA Nano"]
-      API["Gateway API"]
-      Ingest["Ingestion"]
-      Broker["RabbitMQ"]
-      DB["PostgreSQL"]
-      Migrations["One-shot database migrations"]
-      Audio["Managed WAV volume"]
-      Workers["Transcription and text-processing workers"]
-      Models["Worker-specific model binary and weight mounts"]
-      API -->|"Internal HTTP"| Ingest
-      Ingest --> Audio
-      Audio --> Workers
-      Audio -->|"Read-only for playback"| API
-      Ingest --> Broker
-      Broker --> Workers
-      Broker --> API
-      Workers --> DB
-      Ingest --> DB
-      API --> DB
-      DB -->|"Accepts TCP connections"| Migrations
-      Migrations -->|"Startup gate"| API
-      Migrations -->|"Startup gate"| Ingest
-      Migrations -->|"Startup gate"| Workers
-      Models --> Workers
-    end
-    App -->|"HTTPS · bearer token"| API
-    Ingest -->|"FTP list and download"| FTP
-```
+[Mermaid source](system-context-and-deployment.mmd)
 
 Docker Compose runs the gateway, ingestion, two workers, RabbitMQ and PostgreSQL on the backend host. The same topology supports same-machine Windows development through Docker Desktop with Linux containers. Remote clients require a reachable gateway address and trusted TLS. The app permits plain HTTP for loopback development.
 

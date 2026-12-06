@@ -1,0 +1,7 @@
+flowchart LR
+    RabbitMQ --> Worker[Transcript event handler]
+    Worker --> Rewrite[Rewrite and highlight extraction]
+    Rewrite --> Llama[llama.cpp with JSON grammar]
+    Rewrite --> Repository[Transcript and result repository]
+    Worker --> Repository
+    Repository --> Postgres[(PostgreSQL)]

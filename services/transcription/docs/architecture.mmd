@@ -1,0 +1,8 @@
+flowchart LR
+    RabbitMQ --> Worker[Audio event handler]
+    Worker --> Transcription[Normalise and transcribe]
+    Audio[(WAV volume)] --> Transcription
+    Transcription --> FFmpeg
+    Transcription --> Whisper[whisper.cpp]
+    Worker --> Repository[Transcript and handoff repository]
+    Repository --> Postgres[(PostgreSQL)]

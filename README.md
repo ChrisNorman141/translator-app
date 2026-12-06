@@ -176,6 +176,7 @@ Follow the [repository working agreements](AGENTS.md). Keep implementation, test
 
 ## Documentation
 
+- [Engineering assurance walkthrough](docs/engineering-assurance.md)
 - [Product requirements](docs/product-requirements-document.md)
 - [Software design, data model, and wireframes](docs/software-design-specification.md)
 - [System context, deployment, and interfaces](docs/system-architecture.md)

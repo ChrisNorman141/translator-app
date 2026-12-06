@@ -1,0 +1,9 @@
+flowchart LR
+    Gateway --> HTTP[Internal HTTP and key check]
+    FTP[FTP poller] --> Recordings[Registration and deletion]
+    HTTP --> Recordings
+    Recordings --> Audio[(WAV volume)]
+    Recordings --> Repository[Job repository]
+    Repository --> Postgres[(Jobs and outbox)]
+    Postgres --> Dispatcher[Outbox dispatcher]
+    Dispatcher --> RabbitMQ

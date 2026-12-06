@@ -1,0 +1,33 @@
+erDiagram
+    INGESTION_JOB ||--o| TRANSCRIPTION_TRANSCRIPT : produces
+    INGESTION_JOB ||--o| TEXT_PROCESSING_RESULT : produces
+    INGESTION_JOB ||--o| GATEWAY_COLLECTION_ITEM : projects
+    INGESTION_JOB ||--o{ INGESTION_OUTBOX : publishes
+    INGESTION_JOB {
+        uuid id PK
+        string owner_id "Null for shared FTP imports"
+        string filename
+        string status
+        string error
+        timestamp created_at
+    }
+    TRANSCRIPTION_TRANSCRIPT {
+        uuid job_id PK, FK
+        text original_text
+    }
+    TEXT_PROCESSING_RESULT {
+        uuid job_id PK, FK
+        text simplified_text
+        jsonb highlights
+    }
+    GATEWAY_COLLECTION_ITEM {
+        uuid job_id PK, FK
+        string status
+        bigint revision
+    }
+    INGESTION_OUTBOX {
+        bigint id PK
+        uuid job_id FK
+        string routing_key
+        jsonb args
+    }

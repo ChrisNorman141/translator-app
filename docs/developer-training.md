@@ -52,29 +52,7 @@ A publisher confirm tells the publisher that RabbitMQ accepted the publish. A co
 
 ## How Audio Translator uses RabbitMQ
 
-```mermaid
-flowchart LR
-    Flutter["Flutter app"] -->|"HTTPS upload"| API["Gateway API"]
-    API -->|"Internal HTTP"| Ingest["Ingestion"]
-    FTP["External FTP source"] -->|"Ready WAV"| Ingest
-    Ingest -->|"Register WAV and enqueue events"| DB[("PostgreSQL job data and outbox")]
-    DB -->|"Pending event rows"| Dispatch["Ingestion outbox dispatcher"]
-    Dispatch -->|"Publish by routing key"| Exchange
-    subgraph Broker["RabbitMQ"]
-      Exchange["translator direct exchange"]
-      Exchange -->|"audio.ready"| Q1["transcription queue"]
-      Exchange -->|"transcript.ready"| Q2["text_processing queue"]
-      Exchange -->|"job.status"| Q3["gateway queue"]
-    end
-    Q1 --> Transcribe["Transcription worker"]
-    Q2 --> Rewrite["Text-processing worker"]
-    Q3 --> Project["Gateway status handler"]
-    Transcribe -->|"Save transcript and enqueue next events"| DB
-    Rewrite -->|"Save result and enqueue status"| DB
-    Project -->|"Save collection revision"| DB
-    Flutter -->|"Poll HTTP for status and detail"| API
-    API -->|"Read saved jobs and results"| DB
-```
+[Mermaid source](../infra/rabbitmq/docs/topology.mmd)
 
 Ingestion and the workers write state changes and their outgoing events in the same database transaction. The ingestion dispatcher reads that outbox and publishes persistent JSON messages. It clears outbox rows after confirmed publication. Messages carry a job ID and outbox revision, with a status field on `job.status`. Workers look up audio or text using the job ID. The handler commits its work before acknowledgement. If an interrupted publish or delivery causes a duplicate, workers check the current job stage and the gateway applies only newer revisions.
 

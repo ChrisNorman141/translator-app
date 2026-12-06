@@ -1,0 +1,7 @@
+flowchart LR
+    Flutter --> API[HTTP routes and bearer auth]
+    API --> Repository[Collection repository]
+    Repository --> Postgres[(PostgreSQL)]
+    API --> Ingestion[Ingestion HTTP client]
+    RabbitMQ --> Projection[Status projection]
+    Projection --> Repository

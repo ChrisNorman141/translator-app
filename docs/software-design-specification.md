@@ -32,41 +32,7 @@ RabbitMQ carries job IDs and references. Keep an explicit concurrency limit for 
 
 One PostgreSQL database. Prefixes indicate service schemas. Child records reference the ingestion job and are deleted with it. The gateway provisions account IDs in configuration and stores the ID on private jobs. Inference workers can update the ingestion status and enqueue handoff events through scoped grants.
 
-```mermaid
-erDiagram
-    INGESTION_JOB ||--o| TRANSCRIPTION_TRANSCRIPT : produces
-    INGESTION_JOB ||--o| TEXT_PROCESSING_RESULT : produces
-    INGESTION_JOB ||--o| GATEWAY_COLLECTION_ITEM : projects
-    INGESTION_JOB ||--o{ INGESTION_OUTBOX : publishes
-    INGESTION_JOB {
-        uuid id PK
-        string owner_id "Null for shared FTP imports"
-        string filename
-        string status
-        string error
-        timestamp created_at
-    }
-    TRANSCRIPTION_TRANSCRIPT {
-        uuid job_id PK, FK
-        text original_text
-    }
-    TEXT_PROCESSING_RESULT {
-        uuid job_id PK, FK
-        text simplified_text
-        jsonb highlights
-    }
-    GATEWAY_COLLECTION_ITEM {
-        uuid job_id PK, FK
-        string status
-        bigint revision
-    }
-    INGESTION_OUTBOX {
-        bigint id PK
-        uuid job_id FK
-        string routing_key
-        jsonb args
-    }
-```
+[Mermaid source](../infra/postgresql/docs/job-data.mmd)
 
 Ingestion owns canonical job status and enforces unique FTP filenames across existing imports. Each schema has a log table with a timestamp, message and optional job ID. The Nano WAV path is derived from the job ID. Highlights use UTF-16 offsets to match Dart string indices.
 

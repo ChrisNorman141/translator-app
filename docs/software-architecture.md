@@ -4,25 +4,7 @@ This reference describes the current source. For the device and deployment bound
 
 ## Components and data
 
-[Software architecture and RabbitMQ topology at a glance](software-architecture-rabbitmq.png)
-
-```mermaid
-flowchart TD
-    Session["SessionView · address and token"] --> Dart["Dart Gateway · HTTP requests"]
-    Session --> Recordings["Recordings · widget state and refresh"]
-    Recordings --> Dart
-    Dart --> API["FastAPI gateway · authorization and query"]
-    API -->|"Upload and delete"| Ingest["Ingestion · FTP, WAV registration, outbox dispatch"]
-    Ingest -->|"Publish pending outbox entries"| MQ["RabbitMQ · translator exchange"]
-    MQ -->|"audio.ready"| STT["Transcription · FFmpeg and whisper.cpp"]
-    MQ -->|"transcript.ready"| Text["Text processing · llama.cpp and highlight spans"]
-    MQ -->|"job.status"| Projection["Gateway status consumer"]
-    Ingest --> Store["PostgreSQL · service schemas"]
-    STT -->|"Transcript, status and outbox"| Store
-    Text -->|"Result, status and outbox"| Store
-    Projection -->|"Collection projection"| Store
-    API -->|"List and detail queries"| Store
-```
+[Mermaid source](software-components.mmd)
 
 | Owner | Implementation and stored data |
 | --- | --- |
@@ -57,8 +39,6 @@ For playback, the gateway authorizes the job against PostgreSQL and reads the ma
 
 ## Events and stage handoffs
 
-[RabbitMQ pipeline diagram](rabbitmq-pipeline.png)
-
 The [messaging module](../libs/backend-common/common/messaging.py) uses durable queues on the direct `translator` exchange. Each JSON message carries `job_id` and `revision` (the outbox row ID). Workers load audio or text by job reference.
 
 See the [developer training guide](developer-training.md#how-audio-translator-uses-rabbitmq) for the full broker flow and inspection commands.
@@ -73,40 +53,12 @@ Stage results, status changes and outgoing events are committed together in Post
 
 ## Job state
 
-```mermaid
-stateDiagram-v2
-    [*] --> queued: WAV registered
-    queued --> transcribing: worker accepts audio.ready
-    transcribing --> transcribing: interrupted delivery resumes
-    transcribing --> simplifying: transcript committed
-    simplifying --> complete: rewrite and highlights committed
-    transcribing --> failed: processing exception
-    simplifying --> failed: processing exception
-    queued --> Removed: authorized DELETE
-    transcribing --> Removed: authorized DELETE
-    simplifying --> Removed: authorized DELETE
-    complete --> Removed: authorized DELETE
-    failed --> Removed: authorized DELETE
-    Removed --> [*]
-```
+[Mermaid source](job-state.mmd)
 
 `Removed` represents a deleted row. Database cascades remove associated records and release the shared filename claim. Ingestion then removes the managed WAV. Workers check that the job still exists before saving output, and the projection ignores events for absent jobs. A remaining FTP source file can start a separate lifecycle under a new UUID.
 
 ## App session and refresh state
 
-```mermaid
-stateDiagram-v2
-    [*] --> SignedOut
-    SignedOut --> SignedOut: invalid address or empty token
-    SignedOut --> Connecting: valid origin and token
-    Connecting --> SignedOut: list request fails
-    Connecting --> Collection: list request succeeds
-    Collection --> ShowingDetail: select job
-    ShowingDetail --> Collection: clear selection or job disappears
-    Collection --> Collection: poll or retry refreshes list
-    ShowingDetail --> ShowingDetail: refresh list and selected detail
-    Collection --> SignedOut: sign out
-    ShowingDetail --> SignedOut: sign out
-```
+[Mermaid source](../apps/audio-translator/docs/session-and-refresh.mmd)
 
 The recordings screen refreshes every three seconds while mounted. Refresh failures display a retry banner and preserve the last successfully loaded data. Upload, delete and initial detail actions share an in-progress guard. On a wide layout the list and detail sit side by side. On a narrow layout selecting a job replaces the list with detail.

@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> queued: WAV registered
+    queued --> transcribing: worker accepts audio.ready
+    transcribing --> transcribing: interrupted delivery resumes
+    transcribing --> simplifying: transcript committed
+    simplifying --> complete: rewrite and highlights committed
+    transcribing --> failed: processing exception
+    simplifying --> failed: processing exception
+    queued --> Removed: authorized DELETE
+    transcribing --> Removed: authorized DELETE
+    simplifying --> Removed: authorized DELETE
+    complete --> Removed: authorized DELETE
+    failed --> Removed: authorized DELETE
+    Removed --> [*]

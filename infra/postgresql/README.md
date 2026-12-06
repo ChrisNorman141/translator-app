@@ -1,5 +1,7 @@
 # PostgreSQL container
 
+See the [job data ERD](docs/job-data.mmd) and [data model notes](../../docs/software-design-specification.md#database-erd).
+
 PostgreSQL stores the four service schemas, job logs, ingestion outbox and collection projection. The Compose volume retains database data across restarts. Use distinct URL-safe credentials for the bootstrap and service roles in the root environment. PostgreSQL is reachable on the Compose network.
 
 ## Apply migrations

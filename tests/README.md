@@ -1,5 +1,7 @@
 # Backend testing
 
+The [private WAV walkthrough](docs/pipeline-walkthrough.md) explains the pipeline and the checks behind the smoke tests.
+
 Run these commands from the repository root in PowerShell. Use Docker with Linux containers and a Compose version that supports `!override`.
 
 ```powershell

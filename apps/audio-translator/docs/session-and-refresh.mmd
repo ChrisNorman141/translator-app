@@ -1,0 +1,12 @@
+stateDiagram-v2
+    [*] --> SignedOut
+    SignedOut --> SignedOut: invalid address or empty token
+    SignedOut --> Connecting: valid origin and token
+    Connecting --> SignedOut: list request fails
+    Connecting --> Collection: list request succeeds
+    Collection --> ShowingDetail: select job
+    ShowingDetail --> Collection: clear selection or job disappears
+    Collection --> Collection: poll or retry refreshes list
+    ShowingDetail --> ShowingDetail: refresh list and selected detail
+    Collection --> SignedOut: sign out
+    ShowingDetail --> SignedOut: sign out
