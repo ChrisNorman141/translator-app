@@ -36,6 +36,8 @@ def result(job_id: uuid.UUID, owner: str = Depends(account)):
 
 @app.get("/jobs/{job_id}/audio", response_class=StreamingResponse)
 def audio(job_id: uuid.UUID, owner: str = Depends(account)):
+    # Apply the same account visibility rule as the detail endpoint before
+    # opening a recording from the read-only audio mount.
     if not repository.can_access(str(job_id), owner):
         raise HTTPException(404, "Recording not found")
 
@@ -54,6 +56,8 @@ def audio(job_id: uuid.UUID, owner: str = Depends(account)):
 
 @app.post("/jobs")
 async def upload(request: Request, filename: str, owner: str = Depends(account)):
+    # Use the authenticated owner and forward the stream to ingestion, which
+    # owns registration and WAV storage.
     return await forward("POST", "/jobs", {"filename": filename, "owner": owner}, request.stream())
 
 

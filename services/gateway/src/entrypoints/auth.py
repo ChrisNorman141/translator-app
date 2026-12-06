@@ -10,6 +10,8 @@ bearer = HTTPBearer(auto_error=False)
 
 def account(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
     if credentials:
+        # Return the configured account name for visibility checks. The
+        # bearer token itself stays outside job records.
         for name, token in json.loads(os.environ["APP_TOKENS"]).items():
             if secrets.compare_digest(credentials.credentials.encode(), token.encode()):
                 return name

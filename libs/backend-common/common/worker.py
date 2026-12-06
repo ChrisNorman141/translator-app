@@ -11,6 +11,8 @@ from common.store import AUDIO, database, log, status
 
 
 def run_model(variable, **paths):
+    # The worker selects an argument vector from configuration so tests can
+    # substitute a deterministic model command using the same file interface.
     command = json.loads(os.environ[variable])
     subprocess.run(
         [argument.format(**paths) for argument in command],
@@ -22,7 +24,8 @@ def run_model(variable, **paths):
 
 def process(namespace, event, allowed_statuses, operation, save, active_status=None):
     job_id = event["job_id"]
-    # One hardware inference slot shared by both containers.
+    # Both containers share one inference slot on the Nano. Keep the lock
+    # through the status check, model run, and result commit to serialize claims.
     with (AUDIO / "inference.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         with database() as cursor:
@@ -33,6 +36,8 @@ def process(namespace, event, allowed_statuses, operation, save, active_status=N
             if active_status is not None:
                 status(cursor, job_id, active_status)
         try:
+            # Release the database row lock during inference so authorized
+            # deletion can proceed while the model is running.
             with tempfile.TemporaryDirectory() as folder:
                 result = operation(job_id, Path(folder))
         except Exception as error:
@@ -45,6 +50,8 @@ def process(namespace, event, allowed_statuses, operation, save, active_status=N
                       job_id=job_id, error=type(error).__name__)
             return
         with database() as cursor:
+            # Deletion can commit while inference runs. Recheck under lock so
+            # a late result cannot recreate output for a removed job.
             cursor.execute("SELECT 1 FROM ingestion.job WHERE id=%s FOR UPDATE", (job_id,))
             if not cursor.fetchone():
                 return

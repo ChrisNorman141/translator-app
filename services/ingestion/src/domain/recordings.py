@@ -21,11 +21,14 @@ def register(path, filename, owner):
         with database() as cursor:
             if not repository.claim_job(cursor, job_id, filename, owner):
                 return None
+            # Store under the job ID before publishing readiness so a worker
+            # can resolve the file without trusting the original filename.
             shutil.move(path, target)
             log(cursor, "ingestion", "WAV stored", job_id)
             emit(cursor, job_id, "job.status", status="queued")
             emit(cursor, job_id, "audio.ready")
     except Exception:
+        # Database rollback cannot undo the move on the shared audio volume.
         target.unlink(missing_ok=True)
         raise
     event("ingestion", "recording_registered", job_id=job_id)
@@ -33,6 +36,8 @@ def register(path, filename, owner):
 
 
 def delete_recording(job_id, owner):
+    # Commit the authorized database deletion first. Workers use that row to
+    # decide whether a result can still be saved.
     with database() as cursor:
         if not repository.delete_job(cursor, str(job_id), owner):
             return False

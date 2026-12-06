@@ -19,6 +19,8 @@ def poll():
             filename = entry.rsplit("/", 1)[-1]
             if not filename.lower().endswith(".wav") or "\n" in entry or "\r" in entry:
                 continue
+            # Skip known filenames before downloading. The unique database
+            # claim still handles races between the check and registration.
             if ftp_filename_claimed(filename):
                 continue
             try:

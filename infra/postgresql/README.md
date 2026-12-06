@@ -21,6 +21,8 @@ On a fresh database, the [initial migration](migrations/0001_initial_schema.sql)
 
 Add a SQL file under `migrations/` with the next four-digit version, such as `0002_add_job_index.sql`. Keep statements compatible with a single transaction and grant any new application permissions explicitly. The runner serializes migrations with a PostgreSQL advisory lock and records each version and SHA-256 checksum in `database_migrations.applied` in the same transaction as its SQL. Leave applied files intact and use a later migration for corrections.
 
+The checksum covers the entire file, including comments and whitespace. The [migration runner](migrate.sh) documents how the lock, SQL and ledger updates work together.
+
 ## Verify
 
 Run `./tests/run-backend.ps1 -Suite Migration` in PowerShell. The suite uses a disposable PostgreSQL volume and covers fresh installation, re-runs, adoption of existing data, rollback and checksum validation. [Repository test guide](../../tests/README.md)

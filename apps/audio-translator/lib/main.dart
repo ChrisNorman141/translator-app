@@ -36,6 +36,8 @@ class _SessionViewState extends State<SessionView> {
     if (_connecting) return;
     final address = Uri.tryParse(_address.text.trim());
     final token = _token.text.trim();
+    // Loopback HTTP supports the local Compose stack. Remote connections use
+    // HTTPS because the same bearer token is sent with each gateway request.
     final loopback = const [
       'localhost',
       '127.0.0.1',
@@ -58,6 +60,8 @@ class _SessionViewState extends State<SessionView> {
     });
     final gateway = Gateway(address, token);
     try {
+      // The collection request validates both the connection and account before
+      // transitioning to a screen that depends on authenticated API calls.
       await gateway.list();
       if (mounted) {
         setState(() => _gateway = gateway);

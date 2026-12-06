@@ -30,6 +30,8 @@ Containers address each other by service name on a Compose network. The gateway 
 
 Each Python service starts from its own directory under `services/`. Begin there when changing service behaviour. The services share RabbitMQ transport, database access and worker execution in `libs/backend-common/common/`. Each service has a Compose definition under build/, entrypoints, domain, data access, and any external adapters directly under src/, and independent unit and integration suites.
 
+When tracing a recording in code, start with the [Flutter collection refresh](../apps/audio-translator/lib/recordings.dart) and the [gateway upload path](../services/gateway/src/entrypoints/api.py). The [ingestion registration code](../services/ingestion/src/domain/recordings.py) explains when the WAV is ready for a worker. The [shared backend guide](../libs/backend-common/README.md) links to the transaction and retry logic both worker stages use.
+
 ## How RabbitMQ delivers a message
 
 A **publisher** sends a message to an exchange with a routing key. A **binding** connects an exchange to a queue. A direct exchange routes the message to each queue whose binding key exactly matches the routing key. A **consumer** retrieves a message from the queue and runs the application handler. The queue can hold messages while the consumer is busy or unavailable. [RabbitMQ direct exchange tutorial](https://www.rabbitmq.com/tutorials/tutorial-four-python)

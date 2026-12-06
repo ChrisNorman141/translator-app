@@ -7,6 +7,8 @@ def check_connection():
 
 
 def list_jobs(owner):
+    # Read status from the job even if broker delivery is delayed. The optional
+    # collection revision shows how far the status consumer has caught up.
     with database() as cursor:
         cursor.execute(
             """SELECT j.id, j.filename, j.owner_id IS NULL AS shared,
@@ -42,6 +44,8 @@ def can_access(job_id, owner):
 
 
 def update_projection(cursor, event):
+    # Applying only a newer revision protects against repeats and out-of-order
+    # events. Selecting through the job table also ignores deleted jobs.
     cursor.execute(
         """INSERT INTO gateway.collection_item(job_id, status, revision)
            SELECT id, %s, %s FROM ingestion.job WHERE id=%s

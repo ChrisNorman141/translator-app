@@ -31,6 +31,8 @@ def connect():
 def dispatch():
     connection, channel = connect()
     try:
+        # Clear a row only after the broker confirms publication. A later
+        # database rollback can cause a repeat delivery, so consumers check state.
         channel.confirm_delivery()
         with database() as cursor:
             cursor.execute("SELECT * FROM ingestion.outbox ORDER BY id LIMIT 25 FOR UPDATE")
@@ -55,6 +57,8 @@ def consume(queue, handler):
                 if delivery is None:
                     connection.sleep(1)
                     continue
+                # Acknowledge after the handler commits. Closing a connection
+                # on failure leaves the delivery available for another attempt.
                 handler(json.loads(body))
                 channel.basic_ack(delivery.delivery_tag)
         except Exception as error:

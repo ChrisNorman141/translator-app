@@ -1,11 +1,14 @@
 #!/bin/sh
 set -eu
 
+# Use a stable filename order on every host. Migration versions sort as text.
 export LC_ALL=C
 cd "${1:-/migration/migrations}"
 plan=$(mktemp)
 trap 'rm -f "$plan"' EXIT
 
+# Run the generated plan in one psql session so the advisory lock covers
+# validation as well as every migration and its ledger entry.
 cat > "$plan" <<'SQL'
 SELECT pg_advisory_lock(754981352116433810);
 CREATE SCHEMA IF NOT EXISTS database_migrations;
@@ -57,6 +60,8 @@ SQL
 for file in ./*.sql; do
     name=${file#./}
     version=${name%%_*}
+    # A migration and its ledger row commit together. A failed script can
+    # therefore be retried without recording it as applied.
     cat >> "$plan" <<SQL
 SELECT EXISTS (SELECT FROM database_migrations.applied WHERE version = '$version') AS already_applied \gset
 \if :already_applied

@@ -25,6 +25,8 @@ def simplify(job_id, directory):
         raise ValueError("Empty simplified result")
     highlights = []
     tags = result["tags"]
+    # Treat model tags as category suggestions and find their positions in
+    # the actual rewrite. One category per word keeps the output spans disjoint.
     categories = {}
     for kind in ("nouns", "adjectives", "adverbs"):
         for word in tags.get(kind, []):

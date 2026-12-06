@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 if ($Service -and $Suite -in 'Smoke', 'Migration') { throw 'This suite is repository-wide.' }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+# A unique project isolates test containers and volumes from the running app.
 $project = "translator-test-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
 $compose = @('compose', '-p', $project, '--env-file', 'tests/compose.env',
     '-f', 'compose.yaml', '-f', 'tests/compose.yaml')

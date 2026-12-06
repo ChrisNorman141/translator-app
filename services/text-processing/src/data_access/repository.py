@@ -11,5 +11,7 @@ def load_transcript(job_id):
 
 
 def save_result(cursor, job_id, text, highlights):
+    # Commit the rewrite and completion status together so a completed job
+    # can always be read with its final result.
     cursor.execute("INSERT INTO text_processing.result VALUES (%s, %s, %s)", (job_id, text, Json(highlights)))
     status(cursor, job_id, "complete")

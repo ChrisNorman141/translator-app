@@ -24,9 +24,11 @@ class Gateway {
           queryParameters: file == null ? null : {'filename': file.name},
         );
     final request = await _client.openUrl(method, target);
+    // Keep authenticated requests on the configured gateway origin.
     request.followRedirects = false;
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
     if (file != null) {
+      // Stream the selected file so upload memory use stays independent of its size.
       request.contentLength = await file.length();
       request.headers.contentType = ContentType.binary;
       await request.addStream(file.openRead());
@@ -70,6 +72,7 @@ class Gateway {
       }
       throw StateError('Recording audio is unavailable.');
     }
+    // Bound an idle download even after the server has sent its headers.
     await response
         .timeout(const Duration(seconds: 30))
         .pipe(destination.openWrite());

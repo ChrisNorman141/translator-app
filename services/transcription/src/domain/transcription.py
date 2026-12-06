@@ -8,6 +8,8 @@ def transcribe(job_id, directory):
     source = AUDIO / f"{job_id}.wav"
     pcm = directory / "pcm.wav"
     output = directory / "transcript.txt"
+    # Normalize the upload to the model's mono 16 kHz PCM input without
+    # changing the original recording available for playback.
     subprocess.run(
         ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(source),
          "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(pcm)],

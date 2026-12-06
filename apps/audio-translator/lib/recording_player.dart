@@ -55,6 +55,8 @@ class _RecordingPlayerState extends State<RecordingPlayer> {
       return;
     }
     if (!_ready) {
+      // Download only on playback and keep the file in this panel's temporary
+      // directory so closing the panel can release the private recording.
       final cache = await getTemporaryDirectory();
       final directory = _directory ??= await cache.createTemp('recording_');
       final file = File.fromUri(directory.uri.resolve('audio.wav'));
@@ -71,6 +73,7 @@ class _RecordingPlayerState extends State<RecordingPlayer> {
 
   Future<void> _close() async {
     try {
+      // Wait for an in-flight download before disposing the player or its file.
       await _pending;
     } catch (_) {
       // The panel is gone. Clean up even if its last operation failed.

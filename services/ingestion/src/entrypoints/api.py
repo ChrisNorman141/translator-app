@@ -22,6 +22,8 @@ app = FastAPI()
 async def upload(request: Request, filename: str, owner: str):
     if Path(filename).name != filename or not filename.lower().endswith(".wav"):
         raise HTTPException(400, "Choose a WAV file")
+    # Stage streamed bytes on the audio volume before registration. The
+    # temporary directory also cleans up partial uploads on failure.
     with tempfile.TemporaryDirectory(dir=AUDIO) as directory:
         path = Path(directory) / "upload.wav"
         with path.open("wb") as output:
@@ -52,6 +54,8 @@ def repeat(task, interval):
 @app.on_event("startup")
 def start():
     threading.Thread(target=repeat, args=(dispatch, 1), daemon=True).start()
+    # FTP polling assumes the producer uses a final WAV name only once the
+    # upload is complete, so operators must explicitly enable that contract.
     if os.getenv("FTP_HOST") and os.getenv("FTP_FINAL_WAV_READY") == "true":
         interval = float(os.getenv("FTP_POLL_SECONDS", "5"))
         threading.Thread(target=repeat, args=(poll, interval), daemon=True).start()

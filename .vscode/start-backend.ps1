@@ -1,5 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
+# Docker reads its credential helper from PATH. Select a directory containing
+# both executables so VS Code can start the same Docker Desktop CLI and helper.
 $dockerDirectories = @(
     Get-Command docker.exe -CommandType Application -ErrorAction SilentlyContinue |
         ForEach-Object { Split-Path -Parent $_.Source }

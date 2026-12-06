@@ -6,6 +6,8 @@ MODELS = Path("/models")
 
 def run_llama(prompt, output):
     output = Path(output)
+    # Constrain stdout to the JSON shape the worker parses and keep interactive
+    # output and prompt echo out of the result file.
     with output.open("w", encoding="utf-8") as result:
         subprocess.run(
             [str(MODELS / "llama-cli"), "-m", str(MODELS / "language.gguf"),

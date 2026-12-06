@@ -44,6 +44,8 @@ class _RecordingsState extends State<Recordings> {
       : 'Could not reach the Nano API. Check your connection.';
 
   Future<void> _refresh() async {
+    // Timer ticks and user actions both refresh the collection. Let the current
+    // request finish so a slower poll cannot replace a newer list response.
     if (_refreshing) return;
     _refreshing = true;
     try {
@@ -68,6 +70,7 @@ class _RecordingsState extends State<Recordings> {
 
   Future<void> _loadDetail(String id) async {
     final detail = await widget.gateway.detail(id);
+    // The user may have changed selections while this request was in flight.
     if (mounted && _selected == id) setState(() => _detail = detail);
   }
 
@@ -351,6 +354,7 @@ TextSpan _highlight(String text, List<dynamic> highlights) {
     final end = item['end'] as int;
     final kind = item['kind'] as String;
     final colour = _colours[kind];
+    // Skip unknown or invalid spans so a bad annotation leaves the text readable.
     if (colour == null || start < last || end > text.length || end <= start) {
       continue;
     }

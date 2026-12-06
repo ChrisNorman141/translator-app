@@ -12,6 +12,8 @@ AUDIO = Path(os.getenv("AUDIO_DIRECTORY", "/audio"))
 def database():
     connection = psycopg2.connect(os.environ["DATABASE_URL"])
     try:
+        # The connection context makes a caller's writes one transaction. This
+        # lets a state change and its associated outbox entries commit together.
         with connection, connection.cursor(cursor_factory=RealDictCursor) as cursor:
             yield cursor
     finally:
