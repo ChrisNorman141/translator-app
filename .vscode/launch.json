@@ -15,7 +15,6 @@
       "request": "launch",
       "cwd": "${workspaceFolder}/apps/audio-translator",
       "program": "${workspaceFolder}/apps/audio-translator/lib/main.dart",
-      "deviceId": "windows",
       "presentation": {
         "hidden": true
       }

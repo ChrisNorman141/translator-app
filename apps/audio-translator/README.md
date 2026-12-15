@@ -15,7 +15,9 @@ Select a recording and choose **Play audio** in the detail panel to listen to it
 Open the repository root with the Flutter extension installed. In **Run and Debug**, select a profile and press F5.
 
 - **Audio Translator: Engineering Docs** opens the engineering site in Edge.
-- **Start** launches Windows Flutter and attaches Python Debugger to the gateway, ingestion, transcription and text-processing containers. Install both extensions. Have Docker running with Compose support, populate the repository root's `.env` from `.env.example`, and provision the [model runtime](../../infra/models/README.md) for the local Linux containers to process WAV files. With the default bind and TLS settings, enter `http://127.0.0.1:8000` and a token from `APP_TOKENS`.
+- **Start** launches Flutter on the selected device and attaches Python Debugger to the gateway, ingestion, transcription and text-processing containers. Install both extensions. Have Docker running with Compose support, populate the repository root's `.env` from `.env.example`, and provision the [model runtime](../../infra/models/README.md) for the local Linux containers to process WAV files. With the default bind and TLS settings, enter `http://127.0.0.1:8000` and a token from `APP_TOKENS`.
+
+On Windows, use **Flutter: Launch Emulator** if needed, then **Flutter: Select Device** before pressing F5. Start restores port 8000 forwarding for the selected emulator with ADB after Compose starts. Use the same loopback address on Android and Windows. Run Start again after restarting the emulator. Selecting Windows skips ADB.
 
 If the full-stack launch stalls, check the **Start Audio Translator backend** terminal. Follow the [manual startup commands](../../README.md#local-full-stack-development-on-windows) or the [Windows Docker troubleshooting guide](../../docs/release-and-deployment/windows-docker-startup.md). To connect to an already-running backend, run `flutter run -d windows` from this directory and enter the same server address and token.
 

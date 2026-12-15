@@ -14,7 +14,7 @@ Choose a profile in **Run and Debug**, set a breakpoint and press **F5**.
 
 | Profile | When to use it |
 | --- | --- |
-| **Start** | Install Flutter and Python Debugger. Build Compose, attach to all four services and debug Windows Flutter. Connect to http://127.0.0.1:8000 using a provisioned token. |
+| **Start** | Install Flutter and Python Debugger. Build Compose, attach to all four services and debug the selected Flutter device. On Windows, Start forwards port 8000 for the selected Android emulator. Connect to http://127.0.0.1:8000 using a provisioned token. |
 | **Audio Translator: Engineering Docs** | Build the MkDocs container and open the engineering assurance site in Edge. Stopping the debug session stops the docs container. |
 
 Use Flutter hot reload for UI changes. For Python changes, rerun the unit tests or rebuild the affected running service with `docker compose up -d --build <service>`. To diagnose a running backend, select **Terminal → Run Task → Audio Translator: Follow backend logs**, reproduce the issue and note the service and job ID. Stopping the Flutter debugger leaves containers running. Use `docker compose stop` at the end of local work.

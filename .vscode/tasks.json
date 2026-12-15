@@ -27,7 +27,7 @@
       },
       "windows": {
         "command": "${env:SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-        "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\.vscode\\start-backend.ps1"]
+        "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\.vscode\\start-backend.ps1", "-DeviceId", "${command:flutter.getSelectedDeviceId}"]
       },
       "problemMatcher": []
     },

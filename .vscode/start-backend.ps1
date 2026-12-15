@@ -1,3 +1,5 @@
+param([string]$DeviceId)
+
 $ErrorActionPreference = 'Stop'
 
 # Docker reads its credential helper from PATH. Select a directory containing
@@ -20,4 +22,8 @@ if (-not $dockerBin) {
 $env:Path = "$dockerBin;$env:Path"
 Write-Host "Using Docker Desktop from $dockerBin"
 & (Join-Path $dockerBin 'docker.exe') compose -f compose.yaml -f .vscode/compose.debug.yaml up --build --wait
-exit $LASTEXITCODE
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+if ($DeviceId -match '^emulator-\d+$') {
+    & "$PSScriptRoot\connect-emulator.ps1" -DeviceId $DeviceId
+}
