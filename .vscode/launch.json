@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Audio Translator: Engineering Docs",
+      "name": "Engineering Docs",
       "type": "msedge",
       "request": "launch",
       "url": "http://127.0.0.1:8001/docs/review/engineering-assurance/",
