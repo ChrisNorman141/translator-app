@@ -4,6 +4,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1
 WORKDIR /app
 COPY infra/backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+ARG INSTALL_DEBUGPY=0
+RUN if [ "$INSTALL_DEBUGPY" = 1 ]; then pip install --no-cache-dir debugpy==1.8.16; fi
 COPY libs/backend-common/common/ common/
 ARG SERVICE
 COPY services/${SERVICE}/src/ ./src/

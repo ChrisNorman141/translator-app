@@ -17,6 +17,7 @@ class Gateway {
     String method,
     String path, {
     XFile? file,
+    Job? body,
   }) async {
     final target = base
         .resolve(path)
@@ -27,6 +28,10 @@ class Gateway {
     // Keep authenticated requests on the configured gateway origin.
     request.followRedirects = false;
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    if (body != null) {
+      request.headers.contentType = ContentType.json;
+      request.add(utf8.encode(jsonEncode(body)));
+    }
     if (file != null) {
       // Stream the selected file so upload memory use stays independent of its size.
       request.contentLength = await file.length();
@@ -56,6 +61,20 @@ class Gateway {
       );
     }
     return data;
+  }
+
+  Future<void> register(String endpoint, bool enabled) async {
+    await _readJson(
+      await _send(
+        'PUT',
+        '/device',
+        body: {
+          'platform': Platform.isWindows ? 'wns' : 'fcm',
+          'endpoint': endpoint,
+          'enabled': enabled,
+        },
+      ),
+    );
   }
 
   Future<List<Job>> list() async =>

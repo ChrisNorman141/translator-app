@@ -14,10 +14,7 @@ Choose a profile in **Run and Debug**, set a breakpoint and press **F5**.
 
 | Profile | When to use it |
 | --- | --- |
-| **Audio Translator: Frontend Only** | Inspect the Flutter app on the selected device. The sign-in screen can run by itself. Signing in requires a reachable gateway. |
-| **Audio Translator: Full Stack (Windows)** | Build and start Compose, then debug the Windows Flutter app. Use `http://127.0.0.1:8000` and a provisioned token with the default local configuration. |
-| **Audio Translator: Debug Flutter widget test** | Step through the sign-in validation regression and the UI code it exercises. |
-| **Audio Translator: Debug backend unit tests (WSL/Linux)** | Select a service and step through its unit suite with database and model calls replaced by test doubles. |
+| **Start** | Install Flutter and Python Debugger. Build Compose, attach to all four services and debug Windows Flutter. Connect to http://127.0.0.1:8000 using a provisioned token. |
 | **Audio Translator: Engineering Docs** | Build the MkDocs container and open the engineering assurance site in Edge. Stopping the debug session stops the docs container. |
 
 Use Flutter hot reload for UI changes. For Python changes, rerun the unit tests or rebuild the affected running service with `docker compose up -d --build <service>`. To diagnose a running backend, select **Terminal → Run Task → Audio Translator: Follow backend logs**, reproduce the issue and note the service and job ID. Stopping the Flutter debugger leaves containers running. Use `docker compose stop` at the end of local work.

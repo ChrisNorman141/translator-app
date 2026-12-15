@@ -136,7 +136,7 @@ See the [environment template](.env.example), [gateway configuration](services/g
 
 ## Development
 
-Use **Audio Translator: Full Stack (Windows)** or **Audio Translator: Frontend Only** in VS Code with the Flutter extension. Use Flutter hot reload for UI changes. For backend changes, rebuild the affected service with `docker compose up -d --build <service>` and inspect logs with `docker compose logs -f <service>`. Structured job events include a job ID when available. [VS Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) · [Developer training](docs/engineering-management/developer-training.md)
+Use **Start** in VS Code with Flutter and Python Debugger installed to debug Windows and all four containerized services. See [native completion alerts](apps/audio-translator/README.md#completion-alerts) for optional Android and Windows push setup. Use Flutter hot reload for UI changes. For backend changes, rebuild the affected service with `docker compose up -d --build <service>` and inspect logs with `docker compose logs -f <service>`. Structured job events include a job ID when available. [VS Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) · [Developer training](docs/engineering-management/developer-training.md)
 
 ## Testing
 

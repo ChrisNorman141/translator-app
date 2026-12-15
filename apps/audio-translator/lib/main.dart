@@ -1,34 +1,53 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'gateway.dart';
 import 'recordings.dart';
 
 void main() => runApp(const AudioTranslatorApp());
 
+final sessionProvider = NotifierProvider<Session, Gateway?>(Session.new);
+
+class Session extends Notifier<Gateway?> {
+  @override
+  Gateway? build() {
+    ref.onDispose(() => _current?.close());
+    return null;
+  }
+
+  Gateway? _current;
+  void connect(Gateway? next) {
+    _current?.close();
+    state = _current = next;
+  }
+}
+
 class AudioTranslatorApp extends StatelessWidget {
   const AudioTranslatorApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Audio Translator',
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff15665d)),
+  Widget build(BuildContext context) => ProviderScope(
+    child: MaterialApp(
+      title: 'Audio Translator',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff15665d)),
+      ),
+      home: const SessionView(),
     ),
-    home: const SessionView(),
   );
 }
 
-class SessionView extends StatefulWidget {
+class SessionView extends ConsumerStatefulWidget {
   const SessionView({super.key});
 
   @override
-  State<SessionView> createState() => _SessionViewState();
+  ConsumerState<SessionView> createState() => _SessionViewState();
 }
 
-class _SessionViewState extends State<SessionView> {
+class _SessionViewState extends ConsumerState<SessionView> {
   final _address = TextEditingController();
   final _token = TextEditingController();
-  Gateway? _gateway;
   String? _error;
   bool _connecting = false;
 
@@ -64,7 +83,7 @@ class _SessionViewState extends State<SessionView> {
       // transitioning to a screen that depends on authenticated API calls.
       await gateway.list();
       if (mounted) {
-        setState(() => _gateway = gateway);
+        ref.read(sessionProvider.notifier).connect(gateway);
         _token.clear();
       } else {
         gateway.close();
@@ -86,19 +105,17 @@ class _SessionViewState extends State<SessionView> {
   void dispose() {
     _address.dispose();
     _token.dispose();
-    _gateway?.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final gateway = _gateway;
+    final gateway = ref.watch(sessionProvider);
     if (gateway != null) {
       return Recordings(
         gateway: gateway,
         signOut: () {
-          gateway.close();
-          setState(() => _gateway = null);
+          ref.read(sessionProvider.notifier).connect(null);
         },
       );
     }

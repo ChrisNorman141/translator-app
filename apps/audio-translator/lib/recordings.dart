@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import 'alerts.dart';
 import 'gateway.dart';
 import 'recording_player.dart';
 
@@ -17,6 +18,25 @@ class Recordings extends StatefulWidget {
 }
 
 class _RecordingsState extends State<Recordings> {
+  late final Alerts _alerts = Alerts(widget.gateway);
+  bool _enabled = false;
+  bool _registering = true;
+  bool _loaded = false;
+
+  Future<void> _restoreAlerts() async {
+    try {
+      _enabled = await _alerts.restore();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not restore notifications.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _registering = false);
+    }
+  }
+
   List<Job> _jobs = [];
   Job? _detail;
   String? _selected;
@@ -30,6 +50,7 @@ class _RecordingsState extends State<Recordings> {
   void initState() {
     super.initState();
     unawaited(_refresh());
+    unawaited(_restoreAlerts());
     _timer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
   }
 
@@ -52,6 +73,22 @@ class _RecordingsState extends State<Recordings> {
       final jobs = await widget.gateway.list();
       if (!mounted) return;
       setState(() {
+        if (_loaded) {
+          final completed = _jobs
+              .where((j) => j['status'] == 'complete')
+              .map((j) => j['id'])
+              .toSet();
+          for (final job in jobs) {
+            if (job['status'] == 'complete' && !completed.contains(job['id'])) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('${job["filename"]} is ready to review.'),
+                ),
+              );
+            }
+          }
+        }
+        _loaded = true;
         _jobs = jobs;
         _error = null;
         if (_selected != null && !jobs.any((job) => job['id'] == _selected)) {
@@ -287,8 +324,43 @@ class _RecordingsState extends State<Recordings> {
               icon: const Icon(Icons.upload_file),
             ),
             IconButton(
+              tooltip: _enabled
+                  ? 'Disable push notifications'
+                  : 'Enable push notifications',
+              onPressed: _busy || _registering
+                  ? null
+                  : () => _act(() async {
+                      await _alerts.update(!_enabled);
+                      if (mounted) setState(() => _enabled = !_enabled);
+                    }),
+              icon: Icon(
+                _enabled
+                    ? Icons.notifications_active
+                    : Icons.notifications_none,
+              ),
+            ),
+            IconButton(
               tooltip: 'Sign out',
-              onPressed: widget.signOut,
+              onPressed: _busy || _registering
+                  ? null
+                  : () => _act(() async {
+                      try {
+                        await _alerts
+                            .update(false)
+                            .timeout(const Duration(seconds: 8));
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Offline sign-out. Push alerts may still arrive.',
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                      if (mounted) widget.signOut();
+                    }),
               icon: const Icon(Icons.logout),
             ),
           ],

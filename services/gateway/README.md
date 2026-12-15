@@ -93,3 +93,9 @@ Accounts and access tokens are provisioned through environment configuration. Se
 ## Licence
 
 The repository has no licence file. Third-party dependencies and model assets retain their respective licences.
+
+## Native push
+
+Authenticated PUT /device accepts platform (fcm or wns), endpoint and enabled. The gateway owns gateway.push_device. Protect channel addresses in database backups. Completion projections select the uploader's devices or all subscribed accounts for shared FTP jobs. The gateway sends generic text through FCM HTTP v1 or WNS after commit. Delivery is best effort without durable retries. Expired endpoints are removed on provider rejection.
+
+For FCM enable the Firebase Cloud Messaging API, grant a dedicated service account messaging send permission and place its JSON key at infra/gateway/runtime/fcm.json. Set FCM_CREDENTIALS=/tls/fcm.json in the root .env. For WNS set WNS_PACKAGE_SID and WNS_CLIENT_SECRET from the matching Partner Center app. Keep keys server-side. Rebuild Compose to apply migration 0002 and restart the gateway. Unconfigured platforms reject enrollment. See [device setup and verification](../../apps/audio-translator/README.md#completion-alerts).

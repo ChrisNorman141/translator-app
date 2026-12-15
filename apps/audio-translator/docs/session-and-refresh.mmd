@@ -4,6 +4,7 @@ stateDiagram-v2
     SignedOut --> Connecting: valid origin and token
     Connecting --> SignedOut: list request fails
     Connecting --> Collection: list request succeeds
+    Collection --> Collection: register or remove native push endpoint
     Collection --> ShowingDetail: select job
     ShowingDetail --> Collection: clear selection or job disappears
     Collection --> Collection: poll or retry refreshes list

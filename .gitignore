@@ -7,3 +7,5 @@ infra/models/runtime/
 infra/gateway/runtime/
 services/transcription/runtime/models/
 services/text-processing/runtime/models/
+
+apps/audio-translator/android/app/src/main/res/values/firebase.xml

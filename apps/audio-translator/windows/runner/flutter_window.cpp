@@ -1,6 +1,38 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Networking.PushNotifications.h>
+
+namespace {
+using namespace winrt::Windows::Networking::PushNotifications;
+using Result = flutter::MethodResult<flutter::EncodableValue>;
+
+void RequestChannel(const flutter::MethodCall<flutter::EncodableValue>& call,
+                    std::unique_ptr<Result> result) {
+  if (call.method_name() != "endpoint") {
+    result->NotImplemented();
+    return;
+  }
+  std::shared_ptr<Result> reply(std::move(result));
+  try {
+    auto operation = PushNotificationChannelManager::
+        CreatePushNotificationChannelForApplicationAsync();
+    operation.Completed([reply](const auto& sender, auto status) {
+      if (status == winrt::Windows::Foundation::AsyncStatus::Completed) {
+        reply->Success(flutter::EncodableValue(
+            winrt::to_string(sender.GetResults().Uri())));
+      } else {
+        reply->Error("wns", "Windows could not create a notification channel.");
+      }
+    });
+  } catch (const winrt::hresult_error&) {
+    reply->Error("wns", "Install the WNS-enabled MSIX to receive alerts.");
+  }
+}
+}  // namespace
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +57,10 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue>(
+      flutter_controller_->engine()->messenger(), "translator/push",
+      &flutter::StandardMethodCodec::GetInstance())
+      .SetMethodCallHandler(RequestChannel);
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

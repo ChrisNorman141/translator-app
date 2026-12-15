@@ -1,0 +1,37 @@
+services:
+  gateway:
+    build:
+      args: {INSTALL_DEBUGPY: "1"}
+    ports: ["127.0.0.1:5678:5678"]
+    command: [python, -m, debugpy, --listen, "0.0.0.0:5678", -m, src.entrypoints.main]
+    healthcheck:
+      test: ["CMD", "python", "-c", "assert any(row.split()[1].endswith(':162E') and row.split()[3] == '0A' for row in open('/proc/net/tcp'))"]
+      interval: 2s
+      retries: 30
+  ingestion:
+    build:
+      args: {INSTALL_DEBUGPY: "1"}
+    ports: ["127.0.0.1:5679:5678"]
+    command: [python, -m, debugpy, --listen, "0.0.0.0:5678", -m, uvicorn, src.entrypoints.api:app, --host, 0.0.0.0, --port, "8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "assert any(row.split()[1].endswith(':162E') and row.split()[3] == '0A' for row in open('/proc/net/tcp'))"]
+      interval: 2s
+      retries: 30
+  transcription:
+    build:
+      args: {INSTALL_DEBUGPY: "1"}
+    ports: ["127.0.0.1:5680:5678"]
+    command: [python, -m, debugpy, --listen, "0.0.0.0:5678", -m, src.entrypoints.worker]
+    healthcheck:
+      test: ["CMD", "python", "-c", "assert any(row.split()[1].endswith(':162E') and row.split()[3] == '0A' for row in open('/proc/net/tcp'))"]
+      interval: 2s
+      retries: 30
+  text-processing:
+    build:
+      args: {INSTALL_DEBUGPY: "1"}
+    ports: ["127.0.0.1:5681:5678"]
+    command: [python, -m, debugpy, --listen, "0.0.0.0:5678", -m, src.entrypoints.worker]
+    healthcheck:
+      test: ["CMD", "python", "-c", "assert any(row.split()[1].endswith(':162E') and row.split()[3] == '0A' for row in open('/proc/net/tcp'))"]
+      interval: 2s
+      retries: 30

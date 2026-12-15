@@ -19,5 +19,5 @@ if (-not $dockerBin) {
 
 $env:Path = "$dockerBin;$env:Path"
 Write-Host "Using Docker Desktop from $dockerBin"
-& (Join-Path $dockerBin 'docker.exe') compose up --build --wait
+& (Join-Path $dockerBin 'docker.exe') compose -f compose.yaml -f .vscode/compose.debug.yaml up --build --wait
 exit $LASTEXITCODE

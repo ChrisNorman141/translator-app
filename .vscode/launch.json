@@ -10,46 +10,117 @@
       "postDebugTask": "Stop Audio Translator engineering docs"
     },
     {
-      "name": "Audio Translator: Frontend Only",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "${workspaceFolder}/apps/audio-translator",
-      "program": "${workspaceFolder}/apps/audio-translator/lib/main.dart"
-    },
-    {
-      "name": "Audio Translator: Full Stack (Windows)",
+      "name": "Flutter",
       "type": "dart",
       "request": "launch",
       "cwd": "${workspaceFolder}/apps/audio-translator",
       "program": "${workspaceFolder}/apps/audio-translator/lib/main.dart",
       "deviceId": "windows",
-      "preLaunchTask": "Start Audio Translator backend"
+      "presentation": {
+        "hidden": true
+      }
     },
     {
-      "name": "Audio Translator: Debug Flutter widget test",
-      "type": "dart",
-      "request": "launch",
-      "cwd": "${workspaceFolder}/apps/audio-translator",
-      "program": "${workspaceFolder}/apps/audio-translator/test/widget_test.dart"
-    },
-    {
-      "name": "Audio Translator: Debug backend unit tests (WSL/Linux)",
+      "name": "gateway",
       "type": "debugpy",
-      "request": "launch",
-      "module": "unittest",
-      "args": ["discover", "-s", "tests/unit", "-v"],
-      "cwd": "${workspaceFolder}/services/${input:backendService}",
-      "env": { "PYTHONPATH": "${workspaceFolder}/services" },
-      "console": "integratedTerminal",
-      "justMyCode": true
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5678
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/services/gateway/src",
+          "remoteRoot": "/app/src"
+        },
+        {
+          "localRoot": "${workspaceFolder}/libs/backend-common/common",
+          "remoteRoot": "/app/common"
+        }
+      ],
+      "presentation": {
+        "hidden": true
+      }
+    },
+    {
+      "name": "ingestion",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5679
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/services/ingestion/src",
+          "remoteRoot": "/app/src"
+        },
+        {
+          "localRoot": "${workspaceFolder}/libs/backend-common/common",
+          "remoteRoot": "/app/common"
+        }
+      ],
+      "presentation": {
+        "hidden": true
+      }
+    },
+    {
+      "name": "transcription",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5680
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/services/transcription/src",
+          "remoteRoot": "/app/src"
+        },
+        {
+          "localRoot": "${workspaceFolder}/libs/backend-common/common",
+          "remoteRoot": "/app/common"
+        }
+      ],
+      "presentation": {
+        "hidden": true
+      }
+    },
+    {
+      "name": "text-processing",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5681
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/services/text-processing/src",
+          "remoteRoot": "/app/src"
+        },
+        {
+          "localRoot": "${workspaceFolder}/libs/backend-common/common",
+          "remoteRoot": "/app/common"
+        }
+      ],
+      "presentation": {
+        "hidden": true
+      }
     }
   ],
-  "inputs": [
+  "compounds": [
     {
-      "id": "backendService",
-      "type": "pickString",
-      "description": "Backend service to debug",
-      "options": ["gateway", "ingestion", "transcription", "text-processing"]
+      "name": "Start",
+      "preLaunchTask": "Start Audio Translator backend",
+      "configurations": [
+        "Flutter",
+        "gateway",
+        "ingestion",
+        "transcription",
+        "text-processing"
+      ],
+      "stopAll": true
     }
   ]
 }

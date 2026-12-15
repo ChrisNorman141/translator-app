@@ -1,18 +1,37 @@
 import threading
 import uuid
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 from starlette.responses import StreamingResponse
 
 from common.messaging import consume
 from common.store import AUDIO
+from src.adapters import push
 from src.domain.projection import project
 from src.entrypoints.auth import account, configured_tokens
 from src.data_access import repository
 from src.adapters.ingestion_client import forward
 
 app = FastAPI()
+
+
+class Device(BaseModel):
+    platform: Literal["fcm", "wns"]
+    endpoint: str = Field(min_length=1, max_length=2048)
+    enabled: bool
+
+
+@app.put("/device")
+def register(device: Device, owner: str = Depends(account)):
+    if not push.valid_endpoint(device.platform, device.endpoint):
+        raise HTTPException(400, "Invalid notification address")
+    if device.enabled and not push.configured(device.platform):
+        raise HTTPException(503, "Push credentials are not configured on this server.")
+    repository.set_device(owner, device.platform, device.endpoint, device.enabled)
+    return {"enabled": device.enabled}
 
 
 @app.get("/health")

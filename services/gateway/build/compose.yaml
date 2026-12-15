@@ -11,6 +11,9 @@ services:
       DATABASE_URL: postgresql://gateway_app:${GATEWAY_DB_PASSWORD}@postgresql/translator
       INGESTION_KEY: ${INGESTION_KEY:?Set INGESTION_KEY}
       APP_TOKENS: ${APP_TOKENS:?Set APP_TOKENS}
+      FCM_CREDENTIALS: ${FCM_CREDENTIALS:-}
+      WNS_PACKAGE_SID: ${WNS_PACKAGE_SID:-}
+      WNS_CLIENT_SECRET: ${WNS_CLIENT_SECRET:-}
       API_TLS_CERT: ${API_TLS_CERT:-}
       API_TLS_KEY: ${API_TLS_KEY:-}
     volumes:

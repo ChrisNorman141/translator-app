@@ -1,4 +1,10 @@
 erDiagram
+    GATEWAY_PUSH_DEVICE {
+        string endpoint PK
+        string platform
+        string owner_id
+        timestamp updated_at
+    }
     INGESTION_JOB ||--o| TRANSCRIPTION_TRANSCRIPT : produces
     INGESTION_JOB ||--o| TEXT_PROCESSING_RESULT : produces
     INGESTION_JOB ||--o| GATEWAY_COLLECTION_ITEM : projects
