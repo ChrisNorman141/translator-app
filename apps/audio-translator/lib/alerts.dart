@@ -9,37 +9,34 @@ import 'gateway.dart';
 class Alerts {
   Alerts(this.gateway);
   final Gateway gateway;
-  static const _channel = MethodChannel('translator/push');
+  static const _channel = MethodChannel('translator/local');
   String get _key =>
-      'push.${gateway.base.origin}.${sha256.convert(utf8.encode(gateway.token))}';
+      'local.${gateway.base.origin}.${sha256.convert(utf8.encode(gateway.token))}';
 
-  Future<bool> restore() async {
-    if ((await SharedPreferences.getInstance()).getString(_key) == null) {
+  Future<bool> restore(void Function(String) open) async {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'open') open(call.arguments as String);
+    });
+    if ((await SharedPreferences.getInstance()).getBool(_key) != true) {
       return false;
     }
     await update(true);
+    final initial = await _channel.invokeMethod<String>('initial');
+    if (initial != null) open(initial);
     return true;
   }
 
+  void dispose() => _channel.setMethodCallHandler(null);
+
   Future<void> update(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    final previous = prefs.getString(_key);
-    if (!enabled) {
-      if (previous != null) await gateway.register(previous, false);
-      await prefs.remove(_key);
-      return;
-    }
-    final String? endpoint;
     try {
-      endpoint = await _channel.invokeMethod<String>('endpoint');
+      await _channel.invokeMethod<void>(enabled ? 'enable' : 'disable');
+      await (await SharedPreferences.getInstance()).setBool(_key, enabled);
     } on PlatformException catch (error) {
       throw StateError(error.message ?? 'Notifications unavailable.');
     }
-    if (endpoint == null) throw StateError('Notifications unavailable.');
-    if (previous != null && previous != endpoint) {
-      await gateway.register(previous, false);
-    }
-    await gateway.register(endpoint, true);
-    await prefs.setString(_key, endpoint);
   }
+
+  Future<void> complete(String id) =>
+      _channel.invokeMethod<void>('complete', id);
 }

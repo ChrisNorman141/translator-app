@@ -19,7 +19,7 @@ app = FastAPI()
 
 
 @app.post("/jobs", status_code=201, dependencies=[Depends(require_internal_key)])
-async def upload(request: Request, filename: str, owner: str):
+async def upload(request: Request, filename: str, owner: str, upload_id: uuid.UUID | None = None):
     if Path(filename).name != filename or not filename.lower().endswith(".wav"):
         raise HTTPException(400, "Choose a WAV file")
     # Stage streamed bytes on the audio volume before registration. The
@@ -30,7 +30,7 @@ async def upload(request: Request, filename: str, owner: str):
             async for chunk in request.stream():
                 output.write(chunk)
         try:
-            return {"id": recordings.register(path, filename, owner)}
+            return {"id": recordings.register(path, filename, owner, upload_id)}
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
 

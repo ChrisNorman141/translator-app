@@ -19,11 +19,13 @@ class IngestionIntegrationTests(unittest.TestCase):
             wav = Path(directory) / "sample.wav"
             write_wav(wav)
             body = wav.read_bytes()
-        response = client.post("/jobs?filename=sample.wav&owner=alice", headers=headers, content=body)
+        url = "/jobs?filename=sample.wav&owner=alice&upload_id=995016e2-26c9-4048-ab1f-b30464e3d19a"
+        response = client.post(url, headers=headers, content=body)
         self.assertEqual(response.status_code, 201)
         job_id = response.json()["id"]
         stored = AUDIO / f"{job_id}.wav"
         try:
+            self.assertEqual(client.post(url, headers=headers, content=body).json()["id"], job_id)
             self.assertEqual(stored.read_bytes(), body)
             self.assertEqual(
                 query("SELECT routing_key FROM ingestion.outbox WHERE job_id = %s ORDER BY id", (job_id,)),

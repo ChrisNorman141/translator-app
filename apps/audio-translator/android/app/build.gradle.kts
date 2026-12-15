@@ -4,10 +4,6 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-dependencies {
-    implementation("com.google.firebase:firebase-messaging:24.1.2")
-}
-
 android {
     namespace = "com.normansolutions.audio_translator"
     compileSdk = flutter.compileSdkVersion

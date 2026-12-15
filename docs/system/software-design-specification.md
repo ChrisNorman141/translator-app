@@ -95,7 +95,7 @@ flowchart LR
 - **Acceptance checklist.** Benchmark FTP readiness to persisted result within five minutes for a two-minute WAV, with the app open to verify the display and the full stack running on the 4 GB Nano. Record peak memory and stage timing. Test partial uploads, duplicate delivery, client reconnect, cross-account visibility, deletion and fresh import of the same filename.
 ## First implementation milestone
 
-The MVP uses provisioned account tokens and refreshes the persisted collection every three seconds while the app is open. RabbitMQ events update the Nano's collection projection. Docker mounts locally provisioned model binaries and weights for the two inference workers. Setup and smoke checks are in the [repository README](../../README.md).
+The MVP uses provisioned account tokens and listens to local gateway events and reconciles the saved collection every 15 seconds while the app is open. RabbitMQ events update the Nano's collection projection. Docker mounts locally provisioned model binaries and weights for the two inference workers. Setup and smoke checks are in the [repository README](../../README.md).
 
 Scaffold the monorepo, then build one end-to-end path from a completed WAV on FTP to a saved result served by the Nano API. Use that path for the first hardware benchmark before expanding the UI and backend.
 

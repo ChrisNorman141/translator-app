@@ -4,6 +4,8 @@
 
 Accepts private WAV uploads and imports shared WAVs from FTP. Owns `ingestion.job`, `ingestion.outbox`, `ingestion.logs`, and the WAV copy in `/audio`.
 
+Private uploads may include an upload_id UUID. Ingestion derives a stable job ID from the owner and upload ID so retries return the same existing job without replacing audio or repeating outbox events. Clients must use a fresh ID for each new upload. The guarantee lasts until the job is deleted. FTP and older clients keep their existing IDs. Verify with the ingestion integration suite.
+
 ## Key features
 
 - Validates WAV headers and claims shared filenames without duplicates.

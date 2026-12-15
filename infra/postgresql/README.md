@@ -33,4 +33,4 @@ For deployment diagnosis, inspect `docker compose logs database-migrations` and 
 docker compose exec postgresql psql -U translator -d translator -c 'TABLE database_migrations.applied'
 ```
 
-Migration 0002 stores optional native push endpoints in gateway.push_device. Only the gateway service receives read and write access. Treat backups as sensitive.
+Migration 0002 created gateway.push_device for legacy deployments. Offline clients use no cloud registrations and the table is inactive. Only the gateway service receives read and write access. Treat backups as sensitive.

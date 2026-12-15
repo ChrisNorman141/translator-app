@@ -3,37 +3,52 @@ import 'dart:async';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'alerts.dart';
 import 'gateway.dart';
 import 'recording_player.dart';
 
-class Recordings extends StatefulWidget {
+final changesProvider = StreamProvider.autoDispose.family<int, Gateway>(
+  (ref, gateway) => gateway.changes(),
+);
+
+class Recordings extends ConsumerStatefulWidget {
   const Recordings({super.key, required this.gateway, required this.signOut});
 
   final Gateway gateway;
   final VoidCallback signOut;
 
   @override
-  State<Recordings> createState() => _RecordingsState();
+  ConsumerState<Recordings> createState() => _RecordingsState();
 }
 
-class _RecordingsState extends State<Recordings> {
+class _RecordingsState extends ConsumerState<Recordings> {
   late final Alerts _alerts = Alerts(widget.gateway);
   bool _enabled = false;
   bool _registering = true;
-  bool _loaded = false;
+  String? _pendingOpen;
+  bool _refreshAgain = false;
 
   Future<void> _restoreAlerts() async {
     try {
-      _enabled = await _alerts.restore();
+      _enabled = await _alerts.restore((id) {
+        _pendingOpen = id;
+        if (mounted) _openPending();
+      });
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not restore notifications.')),
+          const SnackBar(
+            content: Text('Could not restore local notifications.'),
+          ),
         );
       }
     } finally {
-      if (mounted) setState(() => _registering = false);
+      if (mounted) {
+        setState(() => _registering = false);
+        await _refresh();
+      }
     }
   }
 
@@ -49,46 +64,84 @@ class _RecordingsState extends State<Recordings> {
   @override
   void initState() {
     super.initState();
-    unawaited(_refresh());
+    final gateway = widget.gateway;
+    _jobs = gateway.saved ?? [];
+    _shared =
+        gateway.pending.isEmpty && !_jobs.any((job) => job['shared'] == false);
+    ref.listenManual(changesProvider(gateway), (_, next) {
+      next.whenData((_) => _refresh());
+    });
     unawaited(_restoreAlerts());
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
+    // Periodic reconciliation covers deletions and older gateways without SSE.
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
   }
 
   @override
   void dispose() {
     _timer.cancel();
+    _alerts.dispose();
     super.dispose();
   }
 
   String _message(Object error) => error is StateError
       ? error.message
-      : 'Could not reach the Nano API. Check your connection.';
+      : 'Could not reach the Nano. Saved results are available offline.';
+
+  void _openPending() {
+    if (_pendingOpen == null) return;
+    for (final job in _jobs) {
+      if (job['id'] == _pendingOpen) {
+        _pendingOpen = null;
+        _select(job);
+        return;
+      }
+    }
+  }
+
+  void _select(Job job) {
+    final id = job['id'] as String;
+    setState(() {
+      _selected = id;
+      _shared = job['shared'] as bool;
+      _detail = job;
+    });
+    unawaited(_act(() => _loadDetail(id)));
+  }
 
   Future<void> _refresh() async {
-    // Timer ticks and user actions both refresh the collection. Let the current
-    // request finish so a slower poll cannot replace a newer list response.
-    if (_refreshing) return;
-    _refreshing = true;
+    if (!mounted || _registering) return;
+    if (_refreshing) {
+      _refreshAgain = true;
+      return;
+    }
+    setState(() => _refreshing = true);
+    final gateway = widget.gateway;
     try {
-      final jobs = await widget.gateway.list();
+      final jobs = await gateway.list();
+      if (!mounted) return;
+      final previous = gateway.saved;
+      final complete = (previous ?? [])
+          .where((j) => j['status'] == 'complete')
+          .map((j) => j['id'])
+          .toSet();
+      final arrived = jobs
+          .where(
+            (job) =>
+                previous != null &&
+                job['status'] == 'complete' &&
+                !complete.contains(job['id']),
+          )
+          .toList();
+      gateway.history.insertAll(
+        0,
+        arrived
+            .map<String>((j) => j['id'] as String)
+            .where((id) => !gateway.history.contains(id))
+            .toList(),
+      );
+      await gateway.remember(jobs);
       if (!mounted) return;
       setState(() {
-        if (_loaded) {
-          final completed = _jobs
-              .where((j) => j['status'] == 'complete')
-              .map((j) => j['id'])
-              .toSet();
-          for (final job in jobs) {
-            if (job['status'] == 'complete' && !completed.contains(job['id'])) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('${job["filename"]} is ready to review.'),
-                ),
-              );
-            }
-          }
-        }
-        _loaded = true;
         _jobs = jobs;
         _error = null;
         if (_selected != null && !jobs.any((job) => job['id'] == _selected)) {
@@ -96,13 +149,88 @@ class _RecordingsState extends State<Recordings> {
           _detail = null;
         }
       });
+      _openPending();
+      if (_enabled) {
+        for (final job in arrived) {
+          if (!mounted || !_enabled) break;
+          try {
+            await _alerts.complete(job['id'] as String);
+          } catch (_) {
+            if (mounted) {
+              setState(() => _error = 'Check local notification permissions.');
+            }
+          }
+        }
+      }
       final selected = _selected;
       if (selected != null) await _loadDetail(selected);
+      for (final job in jobs.where((j) => j['status'] == 'complete')) {
+        if (!mounted) return;
+        final id = job['id'] as String;
+        await gateway.saveResult(id);
+      }
+      if (mounted && gateway.pending.isNotEmpty) {
+        await gateway.flush();
+        _refreshAgain = true;
+      }
+    } on AccessDenied {
+      if (mounted) await _signOut();
     } catch (error) {
-      if (mounted) setState(() => _error = _message(error));
+      if (mounted) {
+        setState(() {
+          gateway.offline = true;
+          _error = _message(error);
+        });
+      }
     } finally {
       _refreshing = false;
+      if (mounted) {
+        setState(() {});
+        if (_refreshAgain) {
+          _refreshAgain = false;
+          unawaited(_refresh());
+        }
+      }
     }
+  }
+
+  Future<void> _signOut() async {
+    _enabled = false;
+    try {
+      await _alerts.update(false);
+    } finally {
+      if (mounted) widget.signOut();
+    }
+  }
+
+  Future<void> _history() async {
+    final byId = {for (final job in _jobs) job['id']: job};
+    final items = widget.gateway.history
+        .map((id) => byId[id])
+        .whereType<Job>()
+        .toList();
+    final job = await showModalBottomSheet<Job>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Completed recordings')),
+            if (items.isEmpty)
+              const ListTile(
+                title: Text('No new completions since your first sync.'),
+              ),
+            for (final item in items)
+              ListTile(
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text(item['filename'] as String),
+                onTap: () => Navigator.pop(context, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && job != null) _select(job);
   }
 
   Future<void> _loadDetail(String id) async {
@@ -212,14 +340,7 @@ class _RecordingsState extends State<Recordings> {
                       title: Text(job['filename'] as String),
                       subtitle: Text(_status(job)),
                       selected: job['id'] == _selected,
-                      onTap: () {
-                        final id = job['id'] as String;
-                        setState(() {
-                          _selected = id;
-                          _detail = null;
-                        });
-                        _act(() => _loadDetail(id));
-                      },
+                      onTap: () => _select(job),
                     );
                   },
                 ),
@@ -289,7 +410,9 @@ class _RecordingsState extends State<Recordings> {
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
-            onPressed: _busy ? null : () => _delete(job),
+            onPressed: _busy || widget.gateway.offline
+                ? null
+                : () => _delete(job),
             icon: const Icon(Icons.delete_outline),
             label: Text(
               job['shared'] == true
@@ -340,27 +463,13 @@ class _RecordingsState extends State<Recordings> {
               ),
             ),
             IconButton(
+              tooltip: 'Completion history',
+              onPressed: _busy ? null : _history,
+              icon: const Icon(Icons.history),
+            ),
+            IconButton(
               tooltip: 'Sign out',
-              onPressed: _busy || _registering
-                  ? null
-                  : () => _act(() async {
-                      try {
-                        await _alerts
-                            .update(false)
-                            .timeout(const Duration(seconds: 8));
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Offline sign-out. Push alerts may still arrive.',
-                              ),
-                            ),
-                          );
-                        }
-                      }
-                      if (mounted) widget.signOut();
-                    }),
+              onPressed: _busy || _registering ? null : _signOut,
               icon: const Icon(Icons.logout),
             ),
           ],
@@ -368,6 +477,32 @@ class _RecordingsState extends State<Recordings> {
         body: Column(
           children: [
             if (_busy) const LinearProgressIndicator(),
+            if (widget.gateway.offline && _error == null)
+              const ListTile(
+                leading: Icon(Icons.cloud_off),
+                title: Text('Showing saved recordings while connecting'),
+              ),
+            if (widget.gateway.pending.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.upload_file),
+                title: Text(
+                  '${widget.gateway.pending.length} waiting to upload',
+                ),
+                subtitle: Text(
+                  widget.gateway.pending.first['filename'] as String,
+                ),
+                trailing: IconButton(
+                  tooltip: 'Cancel pending upload',
+                  onPressed: _refreshing || _busy
+                      ? null
+                      : () => _act(
+                          () => widget.gateway.discard(
+                            widget.gateway.pending.first,
+                          ),
+                        ),
+                  icon: const Icon(Icons.cancel_outlined),
+                ),
+              ),
             if (_error != null)
               ListTile(
                 leading: const Icon(Icons.cloud_off),

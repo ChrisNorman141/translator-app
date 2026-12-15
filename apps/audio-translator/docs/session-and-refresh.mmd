@@ -1,13 +1,12 @@
 stateDiagram-v2
     [*] --> SignedOut
-    SignedOut --> SignedOut: invalid address or empty token
-    SignedOut --> Connecting: valid origin and token
-    Connecting --> SignedOut: list request fails
-    Connecting --> Collection: list request succeeds
-    Collection --> Collection: register or remove native push endpoint
-    Collection --> ShowingDetail: select job
-    ShowingDetail --> Collection: clear selection or job disappears
-    Collection --> Collection: poll or retry refreshes list
-    ShowingDetail --> ShowingDetail: refresh list and selected detail
-    Collection --> SignedOut: sign out
-    ShowingDetail --> SignedOut: sign out
+    SignedOut --> Connecting: origin and token
+    Connecting --> SignedOut: no local snapshot and gateway unavailable
+    Connecting --> Offline: unlock saved account
+    Connecting --> Online: first successful list
+    Online --> Online: account event or periodic reconciliation
+    Online --> Offline: connection lost
+    Offline --> Offline: read saved results or queue WAV
+    Offline --> Online: reconnect and retry pending uploads
+    Online --> SignedOut: sign out or rejected credentials
+    Offline --> SignedOut: sign out

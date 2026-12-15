@@ -4,6 +4,12 @@
 
 Audio Translator turns English WAV recordings into transcripts and plain-English rewrites with highlighted parts of speech. The Flutter app runs on Android and Windows. The backend runs local inference on a target 4 GB NVIDIA Nano.
 
+## Offline operation
+
+Once provisioned, the app and Nano work on a private LAN without internet access. On the target architecture, prepare all Compose images, the [model runtime](infra/models/README.md), credentials and a locally trusted gateway TLS certificate before disconnecting. Use a reachable LAN address for API_BIND_ADDRESS and local DNS or an IP covered by the certificate. Leave FTP disabled or point it to a LAN host. Start prebuilt images with **docker compose up -d --no-build --pull never**. Development builds and SDK setup may still need downloads.
+
+Sign in once on the LAN. The [Flutter app](apps/audio-translator/README.md#completion-alerts) can then reopen saved results and queue WAVs while separated from the Nano. Transcription and rewriting run on the Nano when connected.
+
 ## Key features
 
 - Upload private WAV recordings through the app or browse recordings imported from a shared FTP source.
@@ -136,7 +142,7 @@ See the [environment template](.env.example), [gateway configuration](services/g
 
 ## Development
 
-Use **Start** in VS Code with Flutter and Python Debugger installed to debug the selected Flutter device and all four containerized services. See [native completion alerts](apps/audio-translator/README.md#completion-alerts) for optional Android and Windows push setup. Use Flutter hot reload for UI changes. For backend changes, rebuild the affected service with `docker compose up -d --build <service>` and inspect logs with `docker compose logs -f <service>`. Structured job events include a job ID when available. [VS Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) · [Developer training](docs/engineering-management/developer-training.md)
+Use **Start** in VS Code with Flutter and Python Debugger installed to debug the selected Flutter device and all four containerized services. See [native completion alerts](apps/audio-translator/README.md#completion-alerts) for local Android and Windows notification setup. Use Flutter hot reload for UI changes. For backend changes, rebuild the affected service with `docker compose up -d --build <service>` and inspect logs with `docker compose logs -f <service>`. Structured job events include a job ID when available. [VS Code launch profiles](apps/audio-translator/README.md#run-and-debug-in-visual-studio-code) · [Developer training](docs/engineering-management/developer-training.md)
 
 ## Testing
 

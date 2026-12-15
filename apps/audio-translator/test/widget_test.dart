@@ -3,6 +3,7 @@ import 'package:audio_translator/main.dart';
 import 'package:audio_translator/recordings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,28 +22,49 @@ void main() {
     );
   });
 
-  testWidgets('Bell opts in and sign-out removes the device', (tester) async {
+  testWidgets('Bell enables local alerts and sign-out stops them', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
-    const channel = MethodChannel('translator/push');
+    const channel = MethodChannel('translator/local');
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (_) async => 'test-endpoint');
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     final gateway = _RecordingGateway();
     addTearDown(gateway.close);
     var signedOut = false;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Recordings(gateway: gateway, signOut: () => signedOut = true),
+      ProviderScope(
+        child: MaterialApp(
+          home: Recordings(gateway: gateway, signOut: () => signedOut = true),
+        ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(gateway.registrations, isEmpty);
+    expect(calls, isEmpty);
     await tester.tap(find.byTooltip('Enable push notifications'));
     await tester.pumpAndSettle();
-    expect(gateway.registrations, [true]);
+    expect(calls, ['enable']);
+    gateway.complete = true;
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(calls, ['enable', 'complete']);
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(calls, ['enable', 'complete']);
+    await tester.tap(find.byTooltip('Completion history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed recordings'), findsOneWidget);
+    await tester.tap(find.text('sample.wav').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Play audio'), findsOneWidget);
     await tester.tap(find.byTooltip('Sign out'));
     await tester.pumpAndSettle();
-    expect(gateway.registrations, [true, false]);
+    expect(calls, ['enable', 'complete', 'disable']);
     expect(signedOut, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -54,8 +76,10 @@ void main() {
     final gateway = _RecordingGateway();
     addTearDown(gateway.close);
     await tester.pumpWidget(
-      MaterialApp(
-        home: Recordings(gateway: gateway, signOut: () {}),
+      ProviderScope(
+        child: MaterialApp(
+          home: Recordings(gateway: gateway, signOut: () {}),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -72,13 +96,9 @@ void main() {
 class _RecordingGateway extends Gateway {
   _RecordingGateway() : super(Uri.parse('http://127.0.0.1:8000'), 'test');
 
-  final registrations = <bool>[];
-
+  bool complete = false;
   @override
-  Future<void> register(String endpoint, bool enabled) async {
-    expect(endpoint, 'test-endpoint');
-    registrations.add(enabled);
-  }
+  Stream<int> changes() => const Stream.empty();
 
   static const Job _recording = {
     'id': 'sample',
@@ -88,7 +108,9 @@ class _RecordingGateway extends Gateway {
   };
 
   @override
-  Future<List<Job>> list() async => [_recording];
+  Future<List<Job>> list() async => [
+    {..._recording, if (complete) 'status': 'complete'},
+  ];
 
   @override
   Future<Job> detail(String id) async => _recording;

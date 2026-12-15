@@ -56,25 +56,6 @@ def update_projection(cursor, event):
     return cursor.rowcount > 0
 
 
-def set_device(owner, platform, endpoint, enabled):
-    with database() as cursor:
-        if enabled:
-            cursor.execute(
-                """INSERT INTO gateway.push_device (owner_id, platform, endpoint)
-                   VALUES (%s, %s, %s) ON CONFLICT (endpoint) DO UPDATE
-                   SET owner_id=excluded.owner_id, updated_at=now()""",
-                (owner, platform, endpoint),
-            )
-        else:
-            cursor.execute("DELETE FROM gateway.push_device WHERE owner_id=%s AND endpoint=%s",
-                           (owner, endpoint))
-
-
-def recipients(cursor, job_id):
-    cursor.execute(
-        """SELECT d.* FROM gateway.push_device d
-           JOIN ingestion.job j ON j.owner_id=d.owner_id OR j.owner_id IS NULL
-           WHERE j.id=%s AND j.status='complete'""",
-        (job_id,),
-    )
-    return cursor.fetchall()
+def job_owner(cursor, job_id):
+    cursor.execute("SELECT owner_id FROM ingestion.job WHERE id=%s", (job_id,))
+    return cursor.fetchone()

@@ -61,19 +61,24 @@ Stage results, status changes and outgoing events are committed together in Post
 
 [Mermaid source](../../apps/audio-translator/docs/session-and-refresh.mmd)
 
-The recordings screen refreshes every three seconds while mounted. Refresh failures display a retry banner and preserve the last successfully loaded data. Upload, delete and initial detail actions share an in-progress guard. On a wide layout the list and detail sit side by side. On a narrow layout selecting a job replaces the list with detail.
+The recordings screen listens for local changes and reconciles every 15 seconds while mounted. Refresh failures display a retry banner and preserve the last successfully loaded data. Upload, delete and initial detail actions share an in-progress guard. On a wide layout the list and detail sit side by side. On a narrow layout selecting a job replaces the list with detail.
 
-## Optional completion notifications
+## Offline operation and local notifications
 
-Riverpod manages the Flutter session. Native device registrations survive closing the app. The gateway filters recipients using the job owner and sends no recording content or identifiers to notification providers.
+Riverpod manages the session and authenticated event subscription. Native alerts are opt-in. The app retains encrypted results and upload data per server and token, with no persistent bearer token. Initial sign-in and deletion require the Nano.
 
 ```mermaid
 sequenceDiagram
-    Flutter->>Gateway: Authenticated PUT /device on opt-in
-    Gateway->>PostgreSQL: Store endpoint for account
-    RabbitMQ->>Gateway: job.status complete
-    Gateway->>PostgreSQL: Commit newer revision and read visible recipients
-    Gateway->>FCM or WNS: Generic completion alert
-    FCM or WNS->>Device: OS notification
-    Flutter->>Gateway: Disable endpoint on sign-out
+    Flutter->>Cache: Unlock saved snapshot and pending uploads
+    Flutter->>Gateway: Subscribe to GET /events over LAN
+    Gateway-->>Flutter: Refresh on connection
+    Flutter->>Gateway: Reconcile GET /jobs
+    Flutter->>Gateway: Replay queued WAV with stable upload ID
+    Gateway->>Ingestion: Register once for owner and upload ID
+    RabbitMQ->>Gateway: job.status
+    Gateway->>PostgreSQL: Commit projection and resolve owner
+    Gateway-->>Flutter: Refresh visible collection
+    Flutter->>Gateway: Fetch collection and completed results
+    Flutter->>Cache: Save results and completion history
+    Flutter->>Device: Local OS notification
 ```

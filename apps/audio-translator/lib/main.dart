@@ -79,9 +79,7 @@ class _SessionViewState extends ConsumerState<SessionView> {
     });
     final gateway = Gateway(address, token);
     try {
-      // The collection request validates both the connection and account before
-      // transitioning to a screen that depends on authenticated API calls.
-      await gateway.list();
+      await gateway.open();
       if (mounted) {
         ref.read(sessionProvider.notifier).connect(gateway);
         _token.clear();

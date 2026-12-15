@@ -3,34 +3,19 @@
 #include <optional>
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
-#include <winrt/Windows.Foundation.h>
-#include <winrt/Windows.Networking.PushNotifications.h>
+#include <shellapi.h>
+#include "resource.h"
 
 namespace {
-using namespace winrt::Windows::Networking::PushNotifications;
-using Result = flutter::MethodResult<flutter::EncodableValue>;
-
-void RequestChannel(const flutter::MethodCall<flutter::EncodableValue>& call,
-                    std::unique_ptr<Result> result) {
-  if (call.method_name() != "endpoint") {
-    result->NotImplemented();
-    return;
-  }
-  std::shared_ptr<Result> reply(std::move(result));
-  try {
-    auto operation = PushNotificationChannelManager::
-        CreatePushNotificationChannelForApplicationAsync();
-    operation.Completed([reply](const auto& sender, auto status) {
-      if (status == winrt::Windows::Foundation::AsyncStatus::Completed) {
-        reply->Success(flutter::EncodableValue(
-            winrt::to_string(sender.GetResults().Uri())));
-      } else {
-        reply->Error("wns", "Windows could not create a notification channel.");
-      }
-    });
-  } catch (const winrt::hresult_error&) {
-    reply->Error("wns", "Install the WNS-enabled MSIX to receive alerts.");
-  }
+NOTIFYICONDATAW TrayIcon(HWND window) {
+  NOTIFYICONDATAW icon{};
+  icon.cbSize = sizeof(icon);
+  icon.hWnd = window;
+  icon.uID = 1;
+  icon.uFlags = NIF_ICON | NIF_TIP;
+  icon.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
+  wcscpy_s(icon.szTip, L"Audio Translator");
+  return icon;
 }
 }  // namespace
 
@@ -58,9 +43,33 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   flutter::MethodChannel<flutter::EncodableValue>(
-      flutter_controller_->engine()->messenger(), "translator/push",
+      flutter_controller_->engine()->messenger(), "translator/local",
       &flutter::StandardMethodCodec::GetInstance())
-      .SetMethodCallHandler(RequestChannel);
+      .SetMethodCallHandler([this](const auto& call, auto result) {
+        auto icon = TrayIcon(GetHandle());
+        if (call.method_name() == "enable") {
+          Shell_NotifyIconW(NIM_DELETE, &icon);
+          if (!Shell_NotifyIconW(NIM_ADD, &icon)) {
+            result->Error("tray", "Could not enable Windows notifications.");
+            return;
+          }
+        } else if (call.method_name() == "disable") {
+          Shell_NotifyIconW(NIM_DELETE, &icon);
+        } else if (call.method_name() == "complete") {
+          icon.uFlags = NIF_INFO;
+          icon.dwInfoFlags = NIIF_INFO;
+          wcscpy_s(icon.szInfoTitle, L"Audio Translator");
+          wcscpy_s(icon.szInfo, L"A recording is ready to review.");
+          if (!Shell_NotifyIconW(NIM_MODIFY, &icon)) {
+            result->Error("tray", "Could not show Windows notification.");
+            return;
+          }
+        } else if (call.method_name() != "initial") {
+          result->NotImplemented();
+          return;
+        }
+        result->Success();
+      });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -76,6 +85,8 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  auto icon = TrayIcon(GetHandle());
+  Shell_NotifyIconW(NIM_DELETE, &icon);
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

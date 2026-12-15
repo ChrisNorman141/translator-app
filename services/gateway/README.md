@@ -94,8 +94,8 @@ Accounts and access tokens are provisioned through environment configuration. Se
 
 The repository has no licence file. Third-party dependencies and model assets retain their respective licences.
 
-## Native push
+## Local updates
 
-Authenticated PUT /device accepts platform (fcm or wns), endpoint and enabled. The gateway owns gateway.push_device. Protect channel addresses in database backups. Completion projections select the uploader's devices or all subscribed accounts for shared FTP jobs. The gateway sends generic text through FCM HTTP v1 or WNS after commit. Delivery is best effort without durable retries. Expired endpoints are removed on provider rejection.
+GET /events authenticates the same bearer token as GET /jobs. The server-sent event stream emits a refresh on connection and after each committed newer projection visible to that account. Shared jobs signal every listener. Heartbeats run every 20 seconds. Signals contain no recording data. Keep response buffering off in any LAN reverse proxy. The in-memory listener registry assumes the existing single gateway process. Reconnection and periodic collection reads reconcile missed signals and deletes.
 
-For FCM enable the Firebase Cloud Messaging API, grant a dedicated service account messaging send permission and place its JSON key at infra/gateway/runtime/fcm.json. Set FCM_CREDENTIALS=/tls/fcm.json in the root .env. For WNS set WNS_PACKAGE_SID and WNS_CLIENT_SECRET from the matching Partner Center app. Keep keys server-side. Rebuild Compose to apply migration 0002 and restart the gateway. Unconfigured platforms reject enrollment. See [device setup and verification](../../apps/audio-translator/README.md#completion-alerts).
+The local stream replaces PUT /device. Older clients must upgrade for alerts. Legacy device registrations are unused. POST /jobs accepts an optional upload_id UUID and forwards it to ingestion with the authenticated owner. See [offline verification](../../apps/audio-translator/README.md#working-without-the-nano).

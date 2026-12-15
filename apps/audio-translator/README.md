@@ -2,13 +2,13 @@
 
 See the [UI architecture and session flow](docs/architecture.md).
 
-Runs on Android and Windows. The in-process Dart gateway authenticates to the Nano API using a provisioned account token. The app polls saved collections and job details every three seconds while open. The platform file picker streams selected WAV files to the API.
+Runs on Android and Windows. The in-process Dart gateway authenticates to the Nano API using a provisioned account token. The app listens for local gateway events and reconciles every 15 seconds. The file picker stages WAVs in an encrypted queue.
 
 From this directory use `flutter pub get`, `flutter analyze`, and `flutter test`. Run with `flutter run -d windows` or select a connected Android device with `flutter devices` and `flutter run -d DEVICE_ID`. Enter the Nano HTTPS origin and your token. On a same-host desktop development setup the app also accepts loopback HTTP.
 
 Verify the shared and private tabs, file upload, progress, result highlights, and deletion. Use two tokens to verify private records stay with the uploading account.
 
-Select a recording and choose **Play audio** in the detail panel to listen to its original WAV. Use the same control to pause and resume. On a narrow screen, the control appears in the recording detail view. The app fetches the WAV with the account token on first play, uses a temporary local copy, and releases playback when the detail panel closes or the selected recording changes. For verification, play a known private upload or shared recording and switch to another recording while it is playing.
+Select a recording and choose **Play audio** in the detail panel to listen to its original WAV. Use the same control to pause and resume. On a narrow screen, the control appears in the recording detail view. The app fetches the WAV with the account token on first play, keeps an encrypted copy for offline replay, and releases the temporary playback file when the detail panel closes or the selected recording changes. For verification, play a known private upload or shared recording and switch to another recording while it is playing.
 
 ## Run and Debug in Visual Studio Code
 
@@ -27,8 +27,12 @@ For a fresh local `.env`, copy `.env.example` and fill each blank password and `
 
 ## Completion alerts
 
-Riverpod owns the authenticated gateway session. The open collection shows newly completed filenames after a refresh. To opt into closed-app delivery, sign in and select the bell. Closing the app preserves the subscription. Signing back in renews it. Select the bell again or sign out while online to remove it. If offline, alerts may continue until you reconnect and unsubscribe.
+Select the bell to enable native notifications. On Android, allow notification permission. A foreground service shows an ongoing listener notification while the signed-in app is active or minimised. Tap a completion to open that result. Windows uses the notification area. The history button lists new completions since the first sync and opens the selected result. Closing the app, force-stopping it or losing LAN access can interrupt delivery. On the next sync the app compares saved and current statuses to recover missed completions still on the server. No cloud account or internet access is needed.
 
-Configure the [gateway](../../services/gateway/README.md#native-push) first. For Android, register com.normansolutions.audio_translator with Firebase. In the ignored android/app/src/main/res/values/firebase.xml, add a resources element with string entries for google_app_id (mobile SDK app ID), google_api_key, gcm_defaultSenderId (project number) and project_id from the matching Firebase client. Rebuild and allow notification permission on a Google Play services device.
+## Working without the Nano
 
-For Windows, distribute a signed MSIX with the Partner Center package identity matching the WNS credentials and toast notifications enabled. The unpackaged F5 build supports in-app alerts only. To check delivery, enable the bell, upload a WAV, close the app before processing completes and check for a generic OS alert. Repeat after disabling alerts and with another account's private upload to verify isolation.
+Sign in once while connected. Re-enter the same server origin and token to unlock the saved collection offline. The app saves completed results automatically and WAVs on first playback. A disconnected user can select new WAVs, see the pending count and cancel the first waiting upload. Retries reuse the same upload ID. Deletion requires the Nano. The app retries automatically while open or you can select Retry.
+
+The application support directory contains AES-GCM encrypted snapshots, results, audio and pending uploads scoped to the server origin and high-entropy token. Sign-out stops listening but retains encrypted data for the next sign-in. A revoked token can still unlock previously cached data without the Nano. Clear app data before handing over a device, after syncing pending uploads. Rotating the token makes prior local content inaccessible with the new token.
+
+Verify with internet disconnected and LAN available. Enable alerts, upload a WAV and minimise the app. Check the OS notification and history. Play the recording once, disconnect from the LAN, reopen using the same credentials, replay it and queue another WAV. Reconnect and verify one new job and no duplicate alerts.
